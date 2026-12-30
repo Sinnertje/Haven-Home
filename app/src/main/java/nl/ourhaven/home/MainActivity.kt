@@ -55,8 +55,29 @@ class MainActivity : Activity() {
             // Alleen ons eigen bestand uit de app wordt geladen.
             setBackgroundColor(page)
             isVerticalScrollBarEnabled = false
-            loadUrl("file:///android_asset/huis.html")
         }
+    }
+
+    /** Haalt de echte standen op zolang het huis in beeld is. */
+    private val link: House by lazy {
+        House(this, house).also {
+            house.addJavascriptInterface(it.Bridge(), "App")
+            // Pas laden als de tekening met de app kan praten.
+            house.loadUrl("file:///android_asset/huis.html")
+        }
+    }
+    private var resumed = false
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        if (current == TabStore.HOUSE) link.start()
+    }
+
+    override fun onPause() {
+        resumed = false
+        link.stop()
+        super.onPause()
     }
 
     private val regular: Typeface by lazy { resources.getFont(R.font.sora_regular) }
@@ -67,6 +88,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         tiles = TileStore.load(this)
         tabs = TabStore.load(this)
+        link
         current = savedInstanceState?.getInt("tab") ?: tabs[0].id
         render()
         Updater.checkOnStart(this)
@@ -114,8 +136,10 @@ class MainActivity : Activity() {
         if (tab.id == TabStore.HOUSE) {
             // Alleen het huis: het vult de ruimte boven de onderbalk, dus niets om te swipen.
             (house.parent as? ViewGroup)?.removeView(house)
+            if (resumed) link.start()
             root.addView(house, LinearLayout.LayoutParams(MATCH, 0, 1f))
         } else {
+            link.stop()
             val content = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(20), dp(32), dp(20), dp(16))
@@ -305,7 +329,10 @@ class MainActivity : Activity() {
             imageTintList = ColorStateList.valueOf(color)
         }
         circle.addView(icon, LinearLayout.LayoutParams(dp(26), dp(26)))
-        circle.addView(label(tab.title, 11f, color, semibold).apply { maxLines = 1; fixedSize(11f) })
+        circle.addView(
+            label(tab.title, 11f, color, semibold).apply { maxLines = 1; fixedSize(11f) },
+            LinearLayout.LayoutParams(WRAP, WRAP)
+        )
         return FrameLayout(this).apply {
             addView(circle, FrameLayout.LayoutParams(dp(66), dp(66), Gravity.CENTER))
         }

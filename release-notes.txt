@@ -1,1 +1,1 @@
-Woning: pc en serverrek getekend, zonneknop rechtsboven, kaart onderaan weg, onderbalk netter (proef, schakelt nog niets)
+Koppelen met Home Assistant (tandwiel op Woning), echte stroom en gas, server-lampjes uit Uptime Kuma (alleen kijken)

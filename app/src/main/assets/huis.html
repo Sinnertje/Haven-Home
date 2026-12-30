@@ -15,7 +15,10 @@ svg{display:block;width:100%;flex:1;min-height:0}
 </style></head><body>
 <div id="alles"></div>
 <script>
-// Proefversie: verzonnen waarden, er schakelt thuis niets.
+// Zonder koppeling: proef met verzonnen waarden. Met koppeling: echte standen uit Home Assistant.
+var echt = null;                 // laatste gegevens van de app
+var servers = {server1:'onbekend', server2:'onbekend', haven:'onbekend', watcher:'onbekend', pi2:'onbekend'};
+function gekoppeld(){ return !!(echt && echt.gekoppeld); }
 // naam: [watt, begint aan]
 var DEV = {
   bed:[60,false], tafel:[6,true], ster:[8,false],
@@ -46,7 +49,8 @@ function huis(){
   s+=lijn('M121 46H239M87 66H273M52 86H308','#8C3A2F',2);
   s+='<g transform="translate(196 30) rotate(30)">';
   for(var i=0;i<4;i++) s+=r(i*31,0,28,22,zon?'#4F9BEA':'#243B57',2,'stroke="#C8D6E5"');
-  s+='</g>'; s+='<g data-zon="1" role="button" aria-label="Zon">'+c(330,34,21,zon?'#7A5E1E':'#2A3A42')+c(330,34,8,zon?'#FFD75E':'#8FB0B6')+lijn('M330 20v4M330 44v4M316 34h4M340 34h4M320 24l3 3M337 41l3 3M340 24l-3 3M323 41l-3 3',zon?'#FFD75E':'#8FB0B6',2)+'</g>';
+  s+='</g>'; s+='<g data-instel="1" role="button" aria-label="Koppelen">'+c(342,80,15,'#2A3A42')+'<circle cx="342" cy="80" r="6" fill="none" stroke="#8FB0B6" stroke-width="3" stroke-dasharray="3 1.7"/>'+c(342,80,3,'#8FB0B6')+'</g>';
+  if(!gekoppeld()) s+='<g data-zon="1" role="button" aria-label="Zon">'+c(330,34,21,zon?'#7A5E1E':'#2A3A42')+c(330,34,8,zon?'#FFD75E':'#8FB0B6')+lijn('M330 20v4M330 44v4M316 34h4M340 34h4M320 24l3 3M337 41l3 3M340 24l-3 3M323 41l-3 3',zon?'#FFD75E':'#8FB0B6',2)+'</g>';
   s+=r(10,110,340,626,'#EADFCB',4);
   var kamers=[['Slaapkamer',16,116,224,120,'#6F5F93',['bed','tafel','ster']],
     ['Overloop',246,116,98,120,'#557C8B',['overloop']],
@@ -104,7 +108,7 @@ function huis(){
   [494,524,558,592].forEach(function(y){ s+=r(214,y,128,5,'#C9A06A',1); });
   s+=r(230,470,20,24,'#15171C',1)+r(233,473,14,18,'#7FD0FF',1)+r(266,480,8,14,'#2B2F3A',2)+c(270,477,4,'#D9A58A')+r(284,482,9,12,'#C85C5C',2)+c(288,479,4,'#D9A58A')+r(304,474,18,20,'#E0A84A',7)+c(313,473,6,'#E0A84A');
   // lampjes
-  function led(x,y,k){ return c(x,y,2.6,aan[k]?'#5EE6A0':'#FF5A4A'); }
+  function led(x,y,k){ return c(x,y,2.6,{aan:'#5EE6A0',uit:'#FF5A4A'}[servers[k]]||'#7D8A92'); }
   function naam(x,y,t){ return '<text x="'+x+'" y="'+y+'" font-size="8" font-weight="700" text-anchor="middle" fill="#fff">'+t+'</text>'; }
   // onder het bovenste plankje: doorzichtige Pi (pi2) en zwarte Pi (watcher)
   s+=ding('pi2',r(232,499,30,13,'#C9D6E0',2,'opacity=".8"')+led(238,505,'pi2')+naam(247,521,'pi2'),228,498,40,26);
@@ -155,23 +159,23 @@ function huis(){
 }
 
 // Stroom die loopt, zoals bij HomeWizard: stippen over de kabel, in de richting van de stroom.
-function watts(){ var w=180; for(var k in DEV) if(aan[k] && (kerst || ['boom','dorp','kast'].indexOf(k)<0)) w+=DEV[k][0]; return w; }
+function watts(){ if(gekoppeld()) return echt.net==null?null:echt.net; var w=180; for(var k in DEV) if(aan[k] && (kerst || ['boom','dorp','kast'].indexOf(k)<0)) w+=DEV[k][0]; return w; }
 function kabel(d,k,loopt,terug){
   return lijn(d,'#2A4650',3)+(loopt?'<path d="'+d+'" class="loop'+(terug?' terug':'')+'" stroke="'+k+'"/>':'');
 }
 function stroom(){
-  var huisW=watts(), zonW=zon?1400:0, net=huisW-zonW, o='';
+  var huisW=watts(), zonW=zon?1400:0, net=gekoppeld()?huisW:huisW-zonW, o='';
   // zon: van de panelen langs de muur naar de meter
   o+=kabel('M308 92L354 118V770H196',"#FFD75E",zon,false);
   o+='<g transform="translate(0 156)">';
   // net: tussen de mast en de meter
-  o+=kabel('M44 614H164',net<0?'#5EE6A0':'#FF9F4A',true,net<0);
+  o+=kabel('M44 614H164',net<0?'#5EE6A0':'#FF9F4A',net!==null,net<0);
   o+=lijn('M180 598V580','#2A4650',3)+'<path d="M180 598V580" class="loop" stroke="'+(net<0?'#FFD75E':'#FF9F4A')+'"/>';
   // meter
   o+=r(164,598,32,32,'#E8E2D8',6)+p('M183 603l-9 13h6l-3 10 9-13h-6z','#C8790A');
   // hoogspanningsmast
   o+=lijn('M18 634L28 600L38 634M20 608H36M22 620L36 628M34 620L20 628','#8FB0B6',2);
-  o+='<g font-size="11" font-weight="700"><text x="48" y="640" fill="'+(net<0?'#5EE6A0':'#FF9F4A')+'">'+(net<0?'terug ':'uit net ')+Math.abs(net)+' W</text>';
+  o+='<g font-size="11" font-weight="700"><text x="48" y="640" fill="'+(net<0?'#5EE6A0':'#FF9F4A')+'">'+(net===null?'stroom onbekend':(net<0?'terug ':'uit net ')+Math.abs(net)+' W')+(gekoppeld()?'':' (proef)')+'</text>';
   if(zon) o+='<text x="346" y="640" text-anchor="end" fill="#FFD75E">zon '+zonW+' W</text>';
   o+='</g>';
   // gas: uit de grond naar de gasmeter en dan het huis in
@@ -179,16 +183,44 @@ function stroom(){
   o+=lijn(g,'#2A4650',3)+lijn('M276 598V580','#2A4650',3);
   o+='<path d="'+g+'" class="loop" stroke="#5BC8FF" style="animation-duration:1.8s"/><path d="M276 598V580" class="loop" stroke="#5BC8FF" style="animation-duration:1.8s"/>';
   o+=r(260,598,32,32,'#E8E2D8',6)+p('M276 602c6 8 9 12 9 17a9 9 0 0 1-18 0c0-4 3-6 4-9 2 3 3 4 4 4 2-3 1-7 1-12z','#2C8FD0');
-  o+='<text x="48" y="686" font-size="11" font-weight="700" fill="#5BC8FF">gas vandaag 3,2 m³</text></g>';
+  o+='<text x="48" y="686" font-size="11" font-weight="700" fill="#5BC8FF">'+(gekoppeld()?(echt.gas!=null?'gas vandaag '+echt.gas+' m³':'gas onbekend'):'gas vandaag 3,2 m³ (proef)')+(echt&&echt.bereikbaar===false?' · geen verbinding':'')+'</text></g>';
   return o;
 }
 function teken(){
   document.getElementById('alles').innerHTML=huis();
 }
+// De app geeft de echte standen door.
+var vorige='';
+window.zet=function(d){
+  var tekst=JSON.stringify(d); if(tekst===vorige) return; vorige=tekst;
+  var wasEcht=gekoppeld(); echt=d; servers=d.servers||servers;
+  if(d.gekoppeld){ zon=false; for(var k in DEV) aan[k]=!!(d.aan&&d.aan[k]); }
+  else if(wasEcht){ for(var k in DEV) aan[k]=DEV[k][1]; }
+  teken();
+};
+var SERVER={server1:1,server2:1,haven:1,watcher:1,pi2:1};
+var lang=false, timer=null, start=null;
+function ding_(ev){ var g=ev.target.closest && ev.target.closest('[data-k]'); return g?g.getAttribute('data-k'):null; }
+document.addEventListener('pointerdown',function(ev){
+  lang=false; var k=ding_(ev); start=[ev.clientX,ev.clientY];
+  if(k && gekoppeld() && !SERVER[k] && k!=='pc') timer=setTimeout(function(){ lang=true; window.App.kies(k); },600);
+});
+['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n,function(){ clearTimeout(timer); }); });
+document.addEventListener('pointermove',function(ev){ if(start && Math.abs(ev.clientX-start[0])+Math.abs(ev.clientY-start[1])>14) clearTimeout(timer); });
+document.addEventListener('contextmenu',function(ev){ ev.preventDefault(); });
+function info(t){ if(window.App) window.App.info(t); }
 document.addEventListener('click',function(ev){
+  if(lang){ lang=false; return; }
+  if(ev.target.closest('[data-instel]')){ if(window.App) window.App.instellingen(); return; }
   if(ev.target.closest('[data-zon]')){ zon=!zon; teken(); return; }
   if(ev.target.closest('[data-kerst]')){ kerst=!kerst; try { localStorage.setItem('kerst', kerst?'aan':'uit'); } catch (e) {} teken(); return; }
-  var g=ev.target.closest('[data-k]'); if(g){ var k=g.getAttribute('data-k'); aan[k]=!aan[k]; teken(); }
+  var k=ding_(ev); if(!k) return;
+  // Servers en pc zijn alleen om te kijken: tikken schakelt nooit iets.
+  if(SERVER[k]){ info(k+': '+{aan:'aan',uit:'niet bereikbaar',onbekend:'status onbekend'}[servers[k]]); return; }
+  if(k==='pc'){ info('Pc: nog niet in Home Assistant'); return; }
+  if(gekoppeld()){ window.App.schakel(k); return; }
+  aan[k]=!aan[k]; teken();
 });
 teken();
+if(window.App) window.App.klaar();
 </script></body></html>
