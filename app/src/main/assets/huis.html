@@ -80,11 +80,14 @@ function lucht(){
   if(nat) for(var i=0;i<80;i++){ var x=(i*47)%356+2; o+=lijn('M'+x+' 0l-5 15','#CBE6FF',2).replace('/>',' class="regen" style="animation-delay:-'+((i*0.137)%1.1).toFixed(2)+'s;animation-duration:'+(w==='pouring'?'.7s':'1.1s')+'"/>'); }
   if(sneeuw) for(var j=0;j<40;j++){ var sx=(j*53)%354+3; o+='<circle class="sneeuw" cx="'+sx+'" cy="0" r="'+(j%3?1.8:2.6)+'" fill="#fff" style="animation-delay:-'+((j*0.61)%7).toFixed(2)+'s"/>'; }
   if(w==='fog') [40,70,104].forEach(function(y,i){ o+=r(i*12,y,330,9,'#DDE6EA',4,'opacity=".35"'); });
-  if(gekoppeld() && (w || echt.temp!=null)){
-    var tekst=(echt.temp!=null?Math.round(echt.temp)+'°':'');
-    o+='<g font-weight="700" fill="#fff" style="paint-order:stroke" stroke="#08161C" stroke-opacity=".45" stroke-width="3"><text x="10" y="30" font-size="24">'+tekst+'</text><text x="11" y="45" font-size="10">'+(WEER[w]||'')+'</text></g>';
-  }
   return o+'</g>';
+}
+// Temperatuur en weer, na het huis getekend zodat de schoorsteen er niet overheen valt.
+function weertekst(){
+  if(!gekoppeld()) return '';
+  var w=echt.weer||'';
+  if(!w && echt.temp==null) return '';
+  return '<g font-weight="700" fill="#fff" style="paint-order:stroke;pointer-events:none" stroke="#08161C" stroke-opacity=".6" stroke-width="3"><text x="10" y="30" font-size="24">'+(echt.temp!=null?Math.round(echt.temp)+'°':'')+'</text><text x="11" y="45" font-size="10">'+(WEER[w]||'')+'</text></g>';
 }
 function huis(){
   var s='<svg viewBox="0 0 360 846" font-family="Sora,sans-serif"><defs><radialGradient id="g"><stop offset="0" stop-color="#FFE29A" stop-opacity=".95"/><stop offset=".45" stop-color="#FFC45C" stop-opacity=".4"/><stop offset="1" stop-color="#FFC45C" stop-opacity="0"/></radialGradient></defs>';
@@ -198,7 +201,7 @@ function huis(){
   }
   s+='</g>';
   s+=stroom();
-  return s+'</svg>';
+  return s+weertekst()+'</svg>';
 }
 
 // Stroom die loopt, zoals bij HomeWizard: stippen over de kabel, in de richting van de stroom.
