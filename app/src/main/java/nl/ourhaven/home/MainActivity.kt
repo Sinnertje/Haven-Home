@@ -21,7 +21,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -90,7 +89,8 @@ class MainActivity : Activity() {
         tiles = TileStore.load(this)
         tabs = TabStore.load(this)
         link
-        current = savedInstanceState?.getInt("tab") ?: tabs[0].id
+        // De app opent op het huis.
+        current = savedInstanceState?.getInt("tab") ?: TabStore.HOUSE
         render()
         Updater.checkOnStart(this)
     }
@@ -307,16 +307,12 @@ class MainActivity : Activity() {
             setPadding(dp(6), dp(5), dp(6), dp(5))
         }
         tabs.forEachIndexed { index, tab ->
-            if (tab.id == TabStore.HOUSE) {
-                bar.addView(houseButton(tab), LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (index > 0) leftMargin = dp(4) })
-                return@forEachIndexed
-            }
             val active = tab.id == current
             val color = if (active) Color.WHITE else muted
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                background = pressable(if (active) selected else surface, 30)
+                background = pressable(if (active) selected else surface, 24)
                 isClickable = true
                 isFocusable = true
                 isSelected = active
@@ -340,45 +336,6 @@ class MainActivity : Activity() {
             bar.addView(item, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (index > 0) leftMargin = dp(4) })
         }
         return bar
-    }
-
-    /** De ronde, iets grotere knop van het huis in de onderbalk. */
-    private fun houseButton(tab: Tab): View {
-        val active = tab.id == current
-        val accent = TabStore.accent(tab.color)
-        val color = if (active) accent.on else textColor
-        val circle = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            background = RippleDrawable(
-                ColorStateList.valueOf(0x33FFFFFF),
-                GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(if (active) accent.color else selected)
-                },
-                null
-            )
-            isClickable = true
-            isFocusable = true
-            isSelected = active
-            setOnClickListener {
-                current = tab.id
-                render()
-            }
-            setOnLongClickListener { tabMenu(tab); true }
-        }
-        val icon = ImageView(this).apply {
-            setImageResource(TabStore.drawable(tab.icon))
-            imageTintList = ColorStateList.valueOf(color)
-        }
-        circle.addView(icon, LinearLayout.LayoutParams(dp(26), dp(26)))
-        circle.addView(
-            label(tab.title, 11f, color, semibold).apply { maxLines = 1; fixedSize(11f) },
-            LinearLayout.LayoutParams(WRAP, WRAP)
-        )
-        return FrameLayout(this).apply {
-            addView(circle, FrameLayout.LayoutParams(dp(66), dp(66), Gravity.CENTER))
-        }
     }
 
     private fun changeTabs() {
