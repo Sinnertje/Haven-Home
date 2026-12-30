@@ -1,1 +1,1 @@
-Koppelen met Home Assistant (tandwiel op Woning), echte stroom en gas, server-lampjes uit Uptime Kuma (alleen kijken)
+3 puntjes op tabblad Huis: kerstspullen tonen, Home Assistant en zoek naar update; boompje en tandwiel boven het huis weg

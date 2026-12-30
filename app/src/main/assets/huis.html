@@ -49,8 +49,7 @@ function huis(){
   s+=lijn('M121 46H239M87 66H273M52 86H308','#8C3A2F',2);
   s+='<g transform="translate(196 30) rotate(30)">';
   for(var i=0;i<4;i++) s+=r(i*31,0,28,22,zon?'#4F9BEA':'#243B57',2,'stroke="#C8D6E5"');
-  s+='</g>'; s+='<g data-instel="1" role="button" aria-label="Koppelen">'+c(342,80,15,'#2A3A42')+'<circle cx="342" cy="80" r="6" fill="none" stroke="#8FB0B6" stroke-width="3" stroke-dasharray="3 1.7"/>'+c(342,80,3,'#8FB0B6')+'</g>';
-  if(!gekoppeld()) s+='<g data-zon="1" role="button" aria-label="Zon">'+c(330,34,21,zon?'#7A5E1E':'#2A3A42')+c(330,34,8,zon?'#FFD75E':'#8FB0B6')+lijn('M330 20v4M330 44v4M316 34h4M340 34h4M320 24l3 3M337 41l3 3M340 24l-3 3M323 41l-3 3',zon?'#FFD75E':'#8FB0B6',2)+'</g>';
+  s+='</g>'; if(!gekoppeld()) s+='<g data-zon="1" role="button" aria-label="Zon">'+c(330,34,21,zon?'#7A5E1E':'#2A3A42')+c(330,34,8,zon?'#FFD75E':'#8FB0B6')+lijn('M330 20v4M330 44v4M316 34h4M340 34h4M320 24l3 3M337 41l3 3M340 24l-3 3M323 41l-3 3',zon?'#FFD75E':'#8FB0B6',2)+'</g>';
   s+=r(10,110,340,626,'#EADFCB',4);
   var kamers=[['Slaapkamer',16,116,224,120,'#6F5F93',['bed','tafel','ster']],
     ['Overloop',246,116,98,120,'#557C8B',['overloop']],
@@ -151,9 +150,6 @@ function huis(){
     s+=ding('kast',g,234,496,56,28);
   }
   s+='</g>';
-  // knop: kerst tonen of verbergen
-  s+='<g data-kerst="1" role="button" aria-label="Kerst tonen">'+c(30,34,21,kerst?'#2E6B45':'#2A3A42')+
-    p('M30 21l8 12h-4l8 11h-24l8-11h-4z',kerst?'#F4F6F8':'#8FB0B6')+r(28,44,4,5,kerst?'#F4F6F8':'#8FB0B6',1)+'</g>';
   s+=stroom();
   return s+'</svg>';
 }
@@ -189,6 +185,11 @@ function stroom(){
 function teken(){
   document.getElementById('alles').innerHTML=huis();
 }
+// Vanuit het menu in de app: kerstspullen tonen of verbergen (blijft bewaard).
+window.zetKerst=function(tonen){
+  kerst=tonen; try { localStorage.setItem('kerst', tonen?'aan':'uit'); } catch (e) {}
+  teken();
+};
 // De app geeft de echte standen door.
 var vorige='';
 window.zet=function(d){
@@ -211,9 +212,7 @@ document.addEventListener('contextmenu',function(ev){ ev.preventDefault(); });
 function info(t){ if(window.App) window.App.info(t); }
 document.addEventListener('click',function(ev){
   if(lang){ lang=false; return; }
-  if(ev.target.closest('[data-instel]')){ if(window.App) window.App.instellingen(); return; }
   if(ev.target.closest('[data-zon]')){ zon=!zon; teken(); return; }
-  if(ev.target.closest('[data-kerst]')){ kerst=!kerst; try { localStorage.setItem('kerst', kerst?'aan':'uit'); } catch (e) {} teken(); return; }
   var k=ding_(ev); if(!k) return;
   // Servers en pc zijn alleen om te kijken: tikken schakelt nooit iets.
   if(SERVER[k]){ info(k+': '+{aan:'aan',uit:'niet bereikbaar',onbekend:'status onbekend'}[servers[k]]); return; }

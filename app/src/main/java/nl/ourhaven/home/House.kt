@@ -216,7 +216,7 @@ class House(private val activity: Activity, private val view: WebView) {
             .show()
     }
 
-    private fun settings() {
+    fun settings() {
         val address = EditText(activity).apply {
             hint = "Adres van Home Assistant"
             setText(link.address)
@@ -287,9 +287,6 @@ class House(private val activity: Activity, private val view: WebView) {
 
         @JavascriptInterface
         fun kies(thing: String) = handler.post { couple(thing) }.let { }
-
-        @JavascriptInterface
-        fun instellingen() = handler.post { settings() }.let { }
 
         @JavascriptInterface
         fun info(text: String) = handler.post { toast(text) }.let { }

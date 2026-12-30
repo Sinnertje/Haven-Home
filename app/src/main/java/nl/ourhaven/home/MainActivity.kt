@@ -24,6 +24,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -144,7 +145,25 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(20), dp(32), dp(20), dp(16))
             }
-            content.addView(label(tab.title, 40f, textColor, bold))
+            val title = label(tab.title, 40f, textColor, bold)
+            if (tab.id == 0) {
+                // Op Huis rechtsboven het menu met de instellingen van de woning.
+                val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+                row.addView(title, LinearLayout.LayoutParams(0, WRAP, 1f))
+                val more = label("\u22EE", 26f, textColor, bold).apply {
+                    gravity = Gravity.CENTER
+                    background = pressable(surface, 24)
+                    contentDescription = "Meer"
+                    isClickable = true
+                    isFocusable = true
+                    fixedSize(26f)
+                    setOnClickListener { houseMenu(it) }
+                }
+                row.addView(more, LinearLayout.LayoutParams(dp(48), dp(48)))
+                content.addView(row)
+            } else {
+                content.addView(title)
+            }
             val subtitle = label(tab.subtitle, 14f, muted, regular)
             subtitle.visibility = if (tab.subtitle.isEmpty()) View.INVISIBLE else View.VISIBLE
             content.addView(subtitle, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(18) })
@@ -170,6 +189,30 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(MATCH, dp(76)).apply { setMargins(dp(12), 0, dp(12), dp(16)) }
         )
         setContentView(root)
+    }
+
+    private fun houseMenu(anchor: View) {
+        // De keuze voor de kerstspullen staat bij de tekening zelf.
+        house.evaluateJavascript("kerst") { value ->
+            val shown = value != "false"
+            PopupMenu(this, anchor).apply {
+                menu.add(0, 1, 0, "Kerstspullen tonen").apply {
+                    isCheckable = true
+                    isChecked = shown
+                }
+                menu.add(0, 2, 1, "Home Assistant")
+                menu.add(0, 3, 2, "Zoek naar update")
+                setOnMenuItemClickListener { item ->
+                    when (item.itemId) {
+                        1 -> house.evaluateJavascript("zetKerst(${!shown})", null)
+                        2 -> link.settings()
+                        3 -> Updater.check(this@MainActivity)
+                    }
+                    true
+                }
+                show()
+            }
+        }
     }
 
     private fun addTiles(content: LinearLayout, tab: Tab) {
