@@ -18,6 +18,7 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebView
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -41,6 +42,16 @@ class MainActivity : Activity() {
     private lateinit var tabs: MutableList<Tab>
     /** Nummer (id) van het tabblad dat open staat. */
     private var current = 0
+
+    /** De tekening van het huis; blijft bestaan, zodat lampen aan blijven als je van tabblad wisselt. */
+    private val house: WebView by lazy {
+        WebView(this).apply {
+            settings.javaScriptEnabled = true
+            setBackgroundColor(page)
+            isVerticalScrollBarEnabled = false
+            loadUrl("file:///android_asset/huis.html")
+        }
+    }
 
     private val regular: Typeface by lazy { resources.getFont(R.font.sora_regular) }
     private val semibold: Typeface by lazy { resources.getFont(R.font.sora_semibold) }
@@ -99,6 +110,20 @@ class MainActivity : Activity() {
         val subtitle = label(tab.subtitle, 14f, muted, regular)
         subtitle.visibility = if (tab.subtitle.isEmpty()) View.INVISIBLE else View.VISIBLE
         content.addView(subtitle, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(18) })
+        // Proefversie van het getekende huis, bovenaan het tabblad Huis.
+        if (tab.id == 0) {
+            (house.parent as? ViewGroup)?.removeView(house)
+            // De tekening is 360 x 500, met daaronder het stroomblok.
+            val width = resources.configuration.screenWidthDp.coerceAtMost(440) - 40
+            val height = width * 500 / 360 + 80
+            content.addView(
+                house,
+                LinearLayout.LayoutParams(dp(width), dp(height)).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    bottomMargin = dp(14)
+                }
+            )
+        }
         addTiles(content, tab)
 
         val add = label("+  Tegel toevoegen", 14f, muted, semibold).apply {
