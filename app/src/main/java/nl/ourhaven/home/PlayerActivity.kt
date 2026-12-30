@@ -1,63 +1,66 @@
+@file:Suppress("UnsafeOptInUsageError")
+
 package nl.ourhaven.home
 
 import android.app.Activity
 import android.graphics.Color
-import android.net.Uri
 import android.os.Bundle
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.FrameLayout
-import android.widget.MediaController
-import android.widget.ProgressBar
 import android.widget.Toast
-import android.widget.VideoView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 
-/** Speelt één opname af. */
+/** Speelt één opname af met ExoPlayer; die kan de in blokjes opgeslagen bestanden van de deurbel aan. */
 class PlayerActivity : Activity() {
 
-    private lateinit var video: VideoView
-    private var position = 0
+    private lateinit var view: PlayerView
+    private var player: ExoPlayer? = null
+    private var position = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        position = savedInstanceState?.getInt("position") ?: 0
-
-        video = VideoView(this)
-        val wait = ProgressBar(this)
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        val full = ViewGroup.LayoutParams.MATCH_PARENT
-        val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
-        root.addView(video, FrameLayout.LayoutParams(full, full, Gravity.CENTER))
-        root.addView(wait, FrameLayout.LayoutParams(wrap, wrap, Gravity.CENTER))
-        setContentView(root)
-
-        val controls = MediaController(this)
-        controls.setAnchorView(video)
-        video.setMediaController(controls)
-        video.setOnPreparedListener {
-            wait.visibility = View.GONE
-            video.seekTo(position)
-            video.start()
-        }
-        video.setOnErrorListener { _, _, _ ->
-            wait.visibility = View.GONE
-            Toast.makeText(this, "Deze opname kan niet worden afgespeeld", Toast.LENGTH_LONG).show()
-            finish()
-            true
-        }
-        video.setVideoURI(Uri.parse(intent.getStringExtra("url").orEmpty()))
+        position = savedInstanceState?.getLong("position") ?: 0L
+        view = PlayerView(this)
+        view.setBackgroundColor(Color.BLACK)
+        view.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
+        setContentView(view)
     }
 
-    override fun onPause() {
-        super.onPause()
-        position = video.currentPosition
+    override fun onStart() {
+        super.onStart()
+        val created = ExoPlayer.Builder(this).build()
+        created.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                Toast.makeText(
+                    this@PlayerActivity, "Afspelen lukt niet (${error.errorCodeName})", Toast.LENGTH_LONG
+                ).show()
+                finish()
+            }
+        })
+        view.player = created
+        created.setMediaItem(MediaItem.fromUri(intent.getStringExtra("url").orEmpty()))
+        created.seekTo(position)
+        created.playWhenReady = true
+        created.prepare()
+        player = created
+    }
+
+    override fun onStop() {
+        super.onStop()
+        player?.let {
+            position = it.currentPosition
+            it.release()
+        }
+        player = null
+        view.player = null
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putInt("position", position)
+        outState.putLong("position", player?.currentPosition ?: position)
     }
 }

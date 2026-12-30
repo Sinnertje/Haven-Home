@@ -13,7 +13,7 @@ android {
         targetSdk = 34
         // Op GitHub is het versienummer gelijk aan het buildnummer, zodat de app zelf kan vergelijken.
         versionCode = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
-        versionName = "0.2.0"
+        versionName = "0.3.0"
     }
 
     // Vaste (openbare) sleutel, zodat nieuwe builds over de oude heen te installeren zijn.
@@ -40,4 +40,10 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+dependencies {
+    // Videospeler van Google, voor de opnames van de deurbel.
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
 }
