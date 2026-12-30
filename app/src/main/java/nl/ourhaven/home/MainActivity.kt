@@ -18,7 +18,6 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -50,28 +49,12 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             // Grote letters op de telefoon mogen de tekening niet uit elkaar duwen.
             settings.textZoom = 100
+            // De kerstknop onthoudt zijn keuze in de opslag van de pagina.
+            settings.domStorageEnabled = true
             // Alleen ons eigen bestand uit de app wordt geladen.
-            addJavascriptInterface(HouseSize(), "App")
             setBackgroundColor(page)
             isVerticalScrollBarEnabled = false
             loadUrl("file:///android_asset/huis.html")
-        }
-    }
-
-    /** Hoogte van de tekening in dp, zoals de pagina die zelf meet (0 = nog niet bekend). */
-    private var houseHeight = 0
-
-    private inner class HouseSize {
-        @JavascriptInterface
-        fun hoogte(value: Int) {
-            runOnUiThread {
-                if (value <= 0 || value == houseHeight) return@runOnUiThread
-                houseHeight = value
-                house.layoutParams?.let {
-                    it.height = dp(value)
-                    house.layoutParams = it
-                }
-            }
         }
     }
 
@@ -124,45 +107,36 @@ class MainActivity : Activity() {
             setBackgroundColor(page)
         }
 
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(32), dp(20), dp(16))
-        }
-        content.addView(label(tab.title, 40f, textColor, bold))
-        val subtitle = label(tab.subtitle, 14f, muted, regular)
-        subtitle.visibility = if (tab.subtitle.isEmpty()) View.INVISIBLE else View.VISIBLE
-        content.addView(subtitle, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(18) })
-        // Proefversie van het getekende huis, bovenaan het tabblad Huis.
-        if (tab.id == 0) {
+        if (tab.id == TabStore.HOUSE) {
+            // Alleen het huis: het vult de ruimte boven de onderbalk, dus niets om te swipen.
             (house.parent as? ViewGroup)?.removeView(house)
-            // De tekening is 360 x 600, met daaronder het stroomblok. De pagina meldt daarna de echte hoogte.
-            val width = resources.configuration.screenWidthDp.coerceAtMost(440) - 40
-            val height = if (houseHeight > 0) houseHeight else width * 600 / 360 + 100
-            content.addView(
-                house,
-                LinearLayout.LayoutParams(dp(width), dp(height)).apply {
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    bottomMargin = dp(14)
-                }
-            )
-        }
-        addTiles(content, tab)
+            root.addView(house, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        } else {
+            val content = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(32), dp(20), dp(16))
+            }
+            content.addView(label(tab.title, 40f, textColor, bold))
+            val subtitle = label(tab.subtitle, 14f, muted, regular)
+            subtitle.visibility = if (tab.subtitle.isEmpty()) View.INVISIBLE else View.VISIBLE
+            content.addView(subtitle, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(18) })
+            addTiles(content, tab)
 
-        val add = label("+  Tegel toevoegen", 14f, muted, semibold).apply {
-            gravity = Gravity.CENTER
-            background = pressable(page, 28)
-            setOnClickListener { chooseKind() }
-        }
-        content.addView(add, LinearLayout.LayoutParams(MATCH, dp(56)))
+            val add = label("+  Tegel toevoegen", 14f, muted, semibold).apply {
+                gravity = Gravity.CENTER
+                background = pressable(page, 28)
+                setOnClickListener { chooseKind() }
+            }
+            content.addView(add, LinearLayout.LayoutParams(MATCH, dp(56)))
 
-        val version = label("Versie ${Updater.installedBuild(this)}  ·  Zoek naar update", 12f, muted, regular).apply {
-            gravity = Gravity.CENTER
-            setOnClickListener { Updater.check(this@MainActivity) }
+            val version = label("Versie ${Updater.installedBuild(this)}  ·  Zoek naar update", 12f, muted, regular).apply {
+                gravity = Gravity.CENTER
+                setOnClickListener { Updater.check(this@MainActivity) }
+            }
+            content.addView(version, LinearLayout.LayoutParams(MATCH, dp(48)))
+            val scroll = ScrollView(this).apply { addView(content) }
+            root.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
         }
-        content.addView(version, LinearLayout.LayoutParams(MATCH, dp(48)))
-
-        val scroll = ScrollView(this).apply { addView(content) }
-        root.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
         root.addView(
             navigation(),
             LinearLayout.LayoutParams(MATCH, dp(76)).apply { setMargins(dp(20), 0, dp(20), dp(16)) }
@@ -262,6 +236,10 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         tabs.forEachIndexed { index, tab ->
+            if (tab.id == TabStore.HOUSE) {
+                bar.addView(houseButton(tab), LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (index > 0) leftMargin = dp(4) })
+                return@forEachIndexed
+            }
             val active = tab.id == current
             val color = if (active) Color.WHITE else muted
             val item = LinearLayout(this).apply {
@@ -292,6 +270,42 @@ class MainActivity : Activity() {
         return bar
     }
 
+    /** De ronde, iets grotere knop van het huis in de onderbalk. */
+    private fun houseButton(tab: Tab): View {
+        val active = tab.id == current
+        val accent = TabStore.accent(tab.color)
+        val color = if (active) accent.on else textColor
+        val circle = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = RippleDrawable(
+                ColorStateList.valueOf(0x33FFFFFF),
+                GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(if (active) accent.color else selected)
+                },
+                null
+            )
+            isClickable = true
+            isFocusable = true
+            isSelected = active
+            setOnClickListener {
+                current = tab.id
+                render()
+            }
+            setOnLongClickListener { tabMenu(tab); true }
+        }
+        val icon = ImageView(this).apply {
+            setImageResource(TabStore.drawable(tab.icon))
+            imageTintList = ColorStateList.valueOf(color)
+        }
+        circle.addView(icon, LinearLayout.LayoutParams(dp(26), dp(26)))
+        circle.addView(label(tab.title, 10f, color, semibold).apply { maxLines = 1 })
+        return FrameLayout(this).apply {
+            addView(circle, FrameLayout.LayoutParams(dp(60), dp(60), Gravity.CENTER))
+        }
+    }
+
     private fun changeTabs() {
         TabStore.save(this, tabs)
         render()
@@ -301,11 +315,13 @@ class MainActivity : Activity() {
     private fun tabMenu(tab: Tab) {
         val actions = mutableListOf<Pair<String, () -> Unit>>()
         if (tabs.size < TabStore.MAX) actions.add("Nieuw tabblad" to { editTab(null) })
-        actions.add("Naam, pictogram of kleur aanpassen" to { editTab(tab) })
+        val house = tab.id == TabStore.HOUSE
+        if (!house) actions.add("Naam, pictogram of kleur aanpassen" to { editTab(tab) })
         val index = tabs.indexOf(tab)
         if (index > 0) actions.add("Naar links" to { moveTab(tab, -1) })
         if (index < tabs.size - 1) actions.add("Naar rechts" to { moveTab(tab, 1) })
-        if (tabs.size > 1) actions.add("Verwijderen" to { deleteTab(tab) })
+        // Het huis en het laatste gewone tabblad blijven altijd staan.
+        if (!house && tabs.count { it.id != TabStore.HOUSE } > 1) actions.add("Verwijderen" to { deleteTab(tab) })
         AlertDialog.Builder(this)
             .setTitle(tab.title)
             .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
@@ -401,7 +417,7 @@ class MainActivity : Activity() {
             tiles.removeAll(own)
             if (moveTo != null) own.forEach { it.tab = moveTo.id; tiles.add(it) }
             tabs.remove(tab)
-            current = moveTo?.id ?: tabs[0].id
+            current = moveTo?.id ?: tabs.first { it.id != TabStore.HOUSE }.id
             TileStore.save(this, tiles)
             changeTabs()
         }
@@ -411,7 +427,7 @@ class MainActivity : Activity() {
             question.setTitle("Tabblad ${tab.title} verwijderen?")
                 .setPositiveButton("Verwijderen") { _, _ -> remove(null) }
         } else {
-            val others = tabs.filter { it !== tab }
+            val others = tabs.filter { it !== tab && it.id != TabStore.HOUSE }
             val choices = others.map { "Tegels naar ${it.title}" } + "Tegels ook verwijderen"
             question.setTitle("${tab.title} verwijderen: wat met de ${if (own.size == 1) "tegel" else "${own.size} tegels"}?")
                 .setItems(choices.toTypedArray()) { _, which -> remove(others.getOrNull(which)) }
@@ -486,11 +502,13 @@ class MainActivity : Activity() {
     }
 
     private fun chooseTab(tile: Tile) {
+        // Op het huis staan geen tegels.
+        val others = tabs.filter { it.id != TabStore.HOUSE }
         AlertDialog.Builder(this)
             .setTitle("Naar welk tabblad?")
-            .setItems(tabs.map { it.title }.toTypedArray()) { _, which ->
+            .setItems(others.map { it.title }.toTypedArray()) { _, which ->
                 tiles.remove(tile)
-                tile.tab = tabs[which].id
+                tile.tab = others[which].id
                 tiles.add(tile)
                 current = tile.tab
                 change()

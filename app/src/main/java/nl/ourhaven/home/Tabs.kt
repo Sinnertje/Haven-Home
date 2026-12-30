@@ -13,6 +13,8 @@ class Accent(val name: String, val color: Int, val on: Int)
 /** Bewaart de tabbladen op de telefoon, in de volgorde van de onderbalk. */
 object TabStore {
     const val MAX = 5
+    /** Vast nummer van het tabblad met het getekende huis. */
+    const val HOUSE = 100
     private const val PREFS = "tiles"
     private const val KEY = "tabs"
 
@@ -40,7 +42,17 @@ object TabStore {
 
     fun accent(index: Int) = accents.getOrElse(index) { accents[0] }
 
+    /** De tabbladen, met altijd het huis erbij (de eerste keer in het midden). */
     fun load(context: Context): MutableList<Tab> {
+        val tabs = stored(context)
+        if (tabs.none { it.id == HOUSE }) {
+            tabs.add((tabs.size + 1) / 2, Tab(HOUSE, "Woning", "", "house", 0))
+            save(context, tabs)
+        }
+        return tabs
+    }
+
+    private fun stored(context: Context): MutableList<Tab> {
         val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
             ?: return defaults()
         return try {
