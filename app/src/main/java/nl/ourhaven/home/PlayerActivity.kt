@@ -8,12 +8,17 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.view.GestureDetector
 import android.view.Gravity
@@ -24,7 +29,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.media3.common.MediaItem
@@ -46,10 +53,17 @@ import kotlin.math.abs
 class PlayerActivity : Activity() {
 
     private lateinit var view: PlayerView
-    private lateinit var bar: LinearLayout
+    private lateinit var controls: View
     private lateinit var title: TextView
-    private lateinit var older: TextView
-    private lateinit var newer: TextView
+    private lateinit var subtitle: TextView
+    private lateinit var older: ImageView
+    private lateinit var newer: ImageView
+    private lateinit var playButton: ImageView
+    private lateinit var timeline: SeekBar
+    private lateinit var elapsed: TextView
+    private lateinit var total: TextView
+    private val handler = Handler(Looper.getMainLooper())
+    private var seeking = false
     private var player: ExoPlayer? = null
 
     private var urls: List<String> = emptyList()
@@ -79,86 +93,251 @@ class PlayerActivity : Activity() {
         index = index.coerceIn(0, urls.size - 1)
 
         view = layoutInflater.inflate(R.layout.player_view, null) as PlayerView
-        view.setShowPreviousButton(false)
-        view.setShowNextButton(false)
-        view.controllerShowTimeoutMs = 4000
-
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.BLACK)
         val full = ViewGroup.LayoutParams.MATCH_PARENT
         root.addView(view, FrameLayout.LayoutParams(full, full))
-        bar = buildBar()
-        root.addView(bar, FrameLayout.LayoutParams(full, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
+        controls = buildControls()
+        root.addView(controls, FrameLayout.LayoutParams(full, full))
         setContentView(root)
 
-        // De knoppen bovenin verschijnen en verdwijnen samen met de afspeelknoppen.
-        view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { bar.visibility = it })
         addGestures()
         updateTitle()
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    private fun button(text: String, action: (TextView) -> Unit) = TextView(this).apply {
-        this.text = text
-        textSize = 14f
-        setTextColor(Color.WHITE)
-        gravity = Gravity.CENTER
-        background = GradientDrawable().apply {
-            setColor(0xCC112933.toInt())
-            cornerRadius = dp(22).toFloat()
+    private val regular: Typeface by lazy { resources.getFont(R.font.sora_regular) }
+    private val semibold: Typeface by lazy { resources.getFont(R.font.sora_semibold) }
+
+    private fun text(value: String, size: Float, color: Int, face: Typeface) = TextView(this).apply {
+        text = value
+        textSize = size
+        setTextColor(color)
+        typeface = face
+        maxLines = 1
+    }
+
+    private fun circle(color: Int) = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(color)
+    }
+
+    /** Ronde knop met alleen een pictogram. */
+    private fun iconButton(icon: Int, label: String, pad: Int, back: Int, action: () -> Unit) =
+        ImageView(this).apply {
+            setImageResource(icon)
+            setPadding(dp(pad), dp(pad), dp(pad), dp(pad))
+            background = RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), circle(back), circle(Color.WHITE))
+            contentDescription = label
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                action()
+                show()
+            }
         }
+
+    /** Terug- of vooruitspoelen: een draaipijl met het aantal seconden erin. */
+    private fun skipButton(icon: Int, seconds: Int, label: String) = FrameLayout(this).apply {
+        background = RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), null, circle(Color.WHITE))
+        contentDescription = label
         isClickable = true
         isFocusable = true
+        addView(
+            ImageView(this@PlayerActivity).apply { setImageResource(icon) },
+            FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER)
+        )
+        addView(
+            text(abs(seconds).toString(), 10f, Color.WHITE, semibold),
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
+                .apply { topMargin = dp(4) }
+        )
         setOnClickListener {
-            action(this)
-            view.showController()
+            player?.let { p ->
+                val end = if (p.duration > 0) p.duration else Long.MAX_VALUE
+                p.seekTo((p.currentPosition + seconds * 1000L).coerceIn(0L, end))
+            }
+            show()
         }
     }
 
-    private fun buttonRow(vararg buttons: View) = LinearLayout(this).apply {
-        for (item in buttons) {
-            addView(item, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
-        }
-    }
-
-    private fun buildBar(): LinearLayout {
-        title = TextView(this).apply {
-            textSize = 17f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setShadowLayer(4f, 0f, 1f, Color.BLACK)
-        }
-        older = button("‹ Ouder") { step(1) }
-        newer = button("Nieuwer ›") { step(-1) }
-        val speedButton = button("Snelheid 1×") { speedButton ->
-            speed = speeds[(speeds.indexOfFirst { it == speed } + 1) % speeds.size]
-            player?.setPlaybackSpeed(speed)
-            speedButton.text = "Snelheid ${if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().replace('.', ',')}×"
-        }
-        val sound = button("Geluid aan") { sound ->
-            muted = !muted
-            player?.volume = if (muted) 0f else 1f
-            sound.text = if (muted) "Geluid uit" else "Geluid aan"
-        }
-        val photo = button("Foto") { takePhoto() }
-        val save = button("Opslaan") { saveVideo() }
-        val share = button("Delen") { shareVideo() }
-        val turn = button("Draaien") { turn() }
+    /** Knop onderin: klein pictogram met een woord eronder. */
+    private fun tool(icon: Int, label: String, action: (ImageView, TextView) -> Unit): View {
+        val image = ImageView(this).apply { setImageResource(icon) }
+        val caption = text(label, 11f, 0xFFD5E6E8.toInt(), regular)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(8), dp(8), 0)
-            addView(title)
-            addView(buttonRow(older, speedButton, sound, newer))
-            addView(buttonRow(photo, save, share, turn))
+            gravity = Gravity.CENTER
+            background = RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), null, circle(Color.WHITE))
+            isClickable = true
+            isFocusable = true
+            addView(image, LinearLayout.LayoutParams(dp(24), dp(24)))
+            addView(
+                caption,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = dp(4) }
+            )
+            setOnClickListener {
+                action(image, caption)
+                show()
+            }
         }
+    }
+
+    private fun shade(fromTop: Boolean) = GradientDrawable(
+        if (fromTop) GradientDrawable.Orientation.TOP_BOTTOM else GradientDrawable.Orientation.BOTTOM_TOP,
+        intArrayOf(0xCC000000.toInt(), 0x00000000)
+    )
+
+    private fun speedText() =
+        (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().replace('.', ',')) + "×"
+
+    private fun buildControls(): View {
+        val full = ViewGroup.LayoutParams.MATCH_PARENT
+        val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+        val layer = FrameLayout(this)
+
+        // Bovenin: terug, datum en tijd.
+        title = text("", 16f, Color.WHITE, semibold)
+        subtitle = text("", 12f, 0xFFB7CDD1.toInt(), regular)
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(title)
+            addView(subtitle)
+        }
+        val top = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = shade(true)
+            setPadding(dp(8), dp(8), dp(16), dp(28))
+            addView(iconButton(R.drawable.ic_back, "Terug", 12, 0) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(texts, LinearLayout.LayoutParams(0, wrap, 1f).apply { leftMargin = dp(8) })
+        }
+        layer.addView(top, FrameLayout.LayoutParams(full, wrap, Gravity.TOP))
+
+        // Midden: ouder, 5 terug, pauze, 15 vooruit, nieuwer.
+        older = iconButton(R.drawable.ic_older, "Oudere opname", 10, 0x66000000) { step(1) }
+        newer = iconButton(R.drawable.ic_newer, "Nieuwere opname", 10, 0x66000000) { step(-1) }
+        playButton = iconButton(R.drawable.ic_pause, "Pauze of afspelen", 18, 0x99000000.toInt()) { togglePlay() }
+        val middle = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            fun add(item: View, size: Int) =
+                addView(item, LinearLayout.LayoutParams(dp(size), dp(size)).apply { setMargins(dp(8), 0, dp(8), 0) })
+            add(older, 40)
+            add(skipButton(R.drawable.ic_replay, -5, "5 seconden terug"), 48)
+            add(playButton, 68)
+            add(skipButton(R.drawable.ic_forward, 15, "15 seconden vooruit"), 48)
+            add(newer, 40)
+        }
+        layer.addView(middle, FrameLayout.LayoutParams(full, wrap, Gravity.CENTER))
+
+        // Onderin: de gereedschappen en daaronder de tijdbalk.
+        val tools = LinearLayout(this).apply {
+            val buttons = listOf(
+                tool(R.drawable.ic_speed, speedText()) { _, caption ->
+                    speed = speeds[(speeds.indexOfFirst { it == speed } + 1) % speeds.size]
+                    player?.setPlaybackSpeed(speed)
+                    caption.text = speedText()
+                },
+                tool(R.drawable.ic_sound_on, "Geluid") { image, _ ->
+                    muted = !muted
+                    player?.volume = if (muted) 0f else 1f
+                    image.setImageResource(if (muted) R.drawable.ic_sound_off else R.drawable.ic_sound_on)
+                },
+                tool(R.drawable.ic_camera, "Foto") { _, _ -> takePhoto() },
+                tool(R.drawable.ic_save, "Opslaan") { _, _ -> saveVideo() },
+                tool(R.drawable.ic_share, "Delen") { _, _ -> shareVideo() },
+                tool(R.drawable.ic_rotate, "Draaien") { _, _ -> turn() }
+            )
+            for (button in buttons) addView(button, LinearLayout.LayoutParams(0, dp(56), 1f))
+        }
+
+        elapsed = text("00:00", 12f, Color.WHITE, regular)
+        total = text("00:00", 12f, 0xFFB7CDD1.toInt(), regular)
+        timeline = SeekBar(this).apply {
+            max = 1000
+            progressTintList = ColorStateList.valueOf(0xFF2DD4BF.toInt())
+            thumbTintList = ColorStateList.valueOf(0xFF2DD4BF.toInt())
+            progressBackgroundTintList = ColorStateList.valueOf(0x66FFFFFF)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    val length = player?.duration ?: 0L
+                    if (fromUser && length > 0) player?.seekTo(length * progress / 1000)
+                }
+
+                override fun onStartTrackingTouch(bar: SeekBar) {
+                    seeking = true
+                }
+
+                override fun onStopTrackingTouch(bar: SeekBar) {
+                    seeking = false
+                    show()
+                }
+            })
+        }
+        val timeRow = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(elapsed)
+            addView(timeline, LinearLayout.LayoutParams(0, dp(40), 1f))
+            addView(total)
+        }
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = shade(false)
+            setPadding(dp(16), dp(32), dp(16), dp(12))
+            addView(tools)
+            addView(timeRow)
+        }
+        layer.addView(bottom, FrameLayout.LayoutParams(full, wrap, Gravity.BOTTOM))
+        return layer
+    }
+
+    private fun clock(millis: Long): String {
+        val seconds = (millis / 1000).coerceAtLeast(0)
+        return String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
+    }
+
+    // Vier keer per seconde de tijdbalk en de pauzeknop bijwerken.
+    private val tick = object : Runnable {
+        override fun run() {
+            player?.let {
+                val length = it.duration.coerceAtLeast(0L)
+                elapsed.text = clock(it.currentPosition)
+                total.text = clock(length)
+                if (!seeking && length > 0) timeline.progress = (it.currentPosition * 1000 / length).toInt()
+                val playing = it.playWhenReady && it.playbackState != Player.STATE_ENDED
+                playButton.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+            }
+            handler.postDelayed(this, 250)
+        }
+    }
+
+    private val hide = Runnable {
+        // Tijdens pauze of spoelen blijven de knoppen staan.
+        if (player?.isPlaying == true && !seeking) controls.visibility = View.GONE
+    }
+
+    private fun show() {
+        controls.visibility = View.VISIBLE
+        handler.removeCallbacks(hide)
+        handler.postDelayed(hide, 4000)
+    }
+
+    private fun togglePlay() {
+        val p = player ?: return
+        if (p.playbackState == Player.STATE_ENDED) {
+            p.seekTo(0L)
+            p.play()
+        } else if (p.playWhenReady) p.pause() else p.play()
     }
 
     private fun updateTitle() {
-        title.text = SimpleDateFormat("EEEE d MMMM, HH:mm:ss", Locale("nl", "NL")).format(Date(times[index]))
+        val dutch = Locale("nl", "NL")
+        title.text = SimpleDateFormat("EEEE d MMMM", dutch).format(Date(times[index]))
             .replaceFirstChar { it.uppercase() }
-        older.alpha = if (index < urls.size - 1) 1f else 0.4f
-        newer.alpha = if (index > 0) 1f else 0.4f
+        subtitle.text = SimpleDateFormat("HH:mm:ss", dutch).format(Date(times[index]))
+        older.alpha = if (index < urls.size - 1) 1f else 0.3f
+        newer.alpha = if (index > 0) 1f else 0.3f
     }
 
     private fun step(direction: Int) {
@@ -192,7 +371,7 @@ class PlayerActivity : Activity() {
             override fun onDown(e: MotionEvent) = true
 
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                if (view.isControllerFullyVisible) view.hideController() else view.showController()
+                if (controls.visibility == View.VISIBLE) controls.visibility = View.GONE else show()
                 return true
             }
 
@@ -366,11 +545,14 @@ class PlayerActivity : Activity() {
         created.playWhenReady = true
         created.prepare()
         player = created
-        view.showController()
+        show()
+        handler.post(tick)
     }
 
     override fun onStop() {
         super.onStop()
+        handler.removeCallbacks(tick)
+        handler.removeCallbacks(hide)
         player?.let {
             position = it.currentPosition
             it.release()

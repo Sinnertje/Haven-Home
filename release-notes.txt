@@ -1,1 +1,2 @@
-Speler: zoomen, ouder/nieuwer, datum en tijd, snelheid, geluid, foto, opslaan, delen en draaien
+Nettere speler met kleine knoppen
+Seconden bij de tijd in de lijst met opnames

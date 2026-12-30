@@ -198,7 +198,7 @@ class DoorActivity : Activity() {
     }
 
     private fun card(recording: Recording): View {
-        val time = SimpleDateFormat("HH:mm", Locale.US).format(recording.time)
+        val time = SimpleDateFormat("HH:mm:ss", Locale.US).format(recording.time)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = pressable(surface, 22)
