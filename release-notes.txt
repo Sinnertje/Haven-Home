@@ -1,2 +1,1 @@
-Opnames per dag kiezen, met kalender
-Laatste opname groot, de rest klein met de tijd erop
+Zelf tabbladen toevoegen: houd een tabblad onderin even vast

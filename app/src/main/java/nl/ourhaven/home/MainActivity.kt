@@ -12,7 +12,9 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputFilter
 import android.text.InputType
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -27,15 +29,7 @@ import android.widget.Toast
 private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
-private class Tab(val title: String, val subtitle: String, val icon: Int, val accent: Int, val onAccent: Int)
-
 class MainActivity : Activity() {
-
-    private val tabs = listOf(
-        Tab("Huis", "Alles in en om het huis", R.drawable.ic_house, 0xFFFFB86B.toInt(), 0xFF2E1700.toInt()),
-        Tab("Server", "Alles van je thuisserver", R.drawable.ic_server, 0xFF2DD4BF.toInt(), 0xFF032B27.toInt()),
-        Tab("Bestanden", "Foto's, notities en recepten", R.drawable.ic_folder, 0xFF8AB4FF.toInt(), 0xFF07183A.toInt())
-    )
 
     private val page = 0xFF08161C.toInt()
     private val surface = 0xFF112933.toInt()
@@ -44,6 +38,8 @@ class MainActivity : Activity() {
     private val muted = 0xFF8FB0B6.toInt()
 
     private lateinit var tiles: MutableList<Tile>
+    private lateinit var tabs: MutableList<Tab>
+    /** Nummer (id) van het tabblad dat open staat. */
     private var current = 0
 
     private val regular: Typeface by lazy { resources.getFont(R.font.sora_regular) }
@@ -53,7 +49,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tiles = TileStore.load(this)
-        current = savedInstanceState?.getInt("tab") ?: 0
+        tabs = TabStore.load(this)
+        current = savedInstanceState?.getInt("tab") ?: tabs[0].id
         render()
         Updater.checkOnStart(this)
     }
@@ -87,7 +84,8 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
-        val tab = tabs[current]
+        val tab = tabs.firstOrNull { it.id == current } ?: tabs[0]
+        current = tab.id
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(page)
@@ -98,10 +96,9 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(32), dp(20), dp(16))
         }
         content.addView(label(tab.title, 40f, textColor, bold))
-        content.addView(
-            label(tab.subtitle, 14f, muted, regular),
-            LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(18) }
-        )
+        val subtitle = label(tab.subtitle, 14f, muted, regular)
+        subtitle.visibility = if (tab.subtitle.isEmpty()) View.INVISIBLE else View.VISIBLE
+        content.addView(subtitle, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(18) })
         addTiles(content, tab)
 
         val add = label("+  Tegel toevoegen", 14f, muted, semibold).apply {
@@ -131,8 +128,9 @@ class MainActivity : Activity() {
         if (own.isEmpty()) return
 
         // De eerste tegel is groot en gekleurd.
+        val accent = TabStore.accent(tab.color)
         content.addView(
-            tileView(own[0], 190, tab.accent, tab.onAccent, 52, 24f, false),
+            tileView(own[0], 190, accent.color, accent.on, 52, 24f, false),
             LinearLayout.LayoutParams(MATCH, dp(190)).apply { bottomMargin = dp(14) }
         )
 
@@ -217,7 +215,7 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         tabs.forEachIndexed { index, tab ->
-            val active = index == current
+            val active = tab.id == current
             val color = if (active) Color.WHITE else muted
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -227,19 +225,151 @@ class MainActivity : Activity() {
                 isFocusable = true
                 isSelected = active
                 setOnClickListener {
-                    current = index
+                    current = tab.id
                     render()
                 }
+                setOnLongClickListener { tabMenu(tab); true }
             }
             val icon = ImageView(this).apply {
-                setImageResource(tab.icon)
+                setImageResource(TabStore.drawable(tab.icon))
                 imageTintList = ColorStateList.valueOf(color)
             }
             item.addView(icon, LinearLayout.LayoutParams(dp(22), dp(22)))
-            item.addView(label(tab.title, 12f, color, regular), LinearLayout.LayoutParams(WRAP, WRAP))
+            val name = label(tab.title, if (tabs.size > 3) 11f else 12f, color, regular).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }
+            item.addView(name, LinearLayout.LayoutParams(WRAP, WRAP))
             bar.addView(item, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (index > 0) leftMargin = dp(4) })
         }
         return bar
+    }
+
+    private fun changeTabs() {
+        TabStore.save(this, tabs)
+        render()
+    }
+
+    /** Lang indrukken op een tabblad: nieuw, aanpassen, verplaatsen of verwijderen. */
+    private fun tabMenu(tab: Tab) {
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        if (tabs.size < TabStore.MAX) actions.add("Nieuw tabblad" to { editTab(null) })
+        actions.add("Naam, pictogram of kleur aanpassen" to { editTab(tab) })
+        val index = tabs.indexOf(tab)
+        if (index > 0) actions.add("Naar links" to { moveTab(tab, -1) })
+        if (index < tabs.size - 1) actions.add("Naar rechts" to { moveTab(tab, 1) })
+        if (tabs.size > 1) actions.add("Verwijderen" to { deleteTab(tab) })
+        AlertDialog.Builder(this)
+            .setTitle(tab.title)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
+            .show()
+    }
+
+    private fun moveTab(tab: Tab, step: Int) {
+        val index = tabs.indexOf(tab)
+        tabs.removeAt(index)
+        tabs.add(index + step, tab)
+        changeTabs()
+    }
+
+    private fun editTab(tab: Tab?) {
+        var icon = tab?.icon ?: "star"
+        var color = tab?.color ?: (tabs.size % TabStore.accents.size)
+
+        val name = EditText(this).apply {
+            hint = "Naam"
+            setText(tab?.title.orEmpty())
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            filters = arrayOf(InputFilter.LengthFilter(12))
+        }
+
+        // Twee rijen keuzes; de gekozen is wit omrand.
+        fun ring(fill: Int, on: Boolean) = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(fill)
+            if (on) setStroke(dp(3), Color.WHITE)
+        }
+        val iconViews = TabStore.icons.map { (key, resource) ->
+            key to ImageView(this).apply {
+                setImageResource(resource)
+                imageTintList = ColorStateList.valueOf(textColor)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                contentDescription = "Pictogram $key"
+            }
+        }
+        val colorViews = TabStore.accents.map { accent ->
+            View(this).apply { contentDescription = accent.name }
+        }
+        fun mark() {
+            iconViews.forEach { (key, view) -> view.background = ring(surface, key == icon) }
+            colorViews.forEachIndexed { i, view -> view.background = ring(TabStore.accents[i].color, i == color) }
+        }
+        iconViews.forEach { (key, view) -> view.setOnClickListener { icon = key; mark() } }
+        colorViews.forEachIndexed { i, view -> view.setOnClickListener { color = i; mark() } }
+        mark()
+
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(name)
+        }
+        for (group in iconViews.map { it.second }.chunked(4)) {
+            val row = LinearLayout(this).apply { gravity = Gravity.CENTER }
+            group.forEach { row.addView(it, LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(dp(8), dp(8), dp(8), 0) }) }
+            fields.addView(row)
+        }
+        val colors = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        colorViews.forEach { colors.addView(it, LinearLayout.LayoutParams(dp(32), dp(32)).apply { setMargins(dp(5), dp(20), dp(5), 0) }) }
+        fields.addView(colors)
+
+        AlertDialog.Builder(this)
+            .setTitle(if (tab == null) "Nieuw tabblad" else "Tabblad aanpassen")
+            .setView(ScrollView(this).apply { addView(fields) })
+            .setPositiveButton("Opslaan") { _, _ ->
+                val title = name.text.toString().trim()
+                if (title.isEmpty()) {
+                    toast("Niet opgeslagen: vul een naam in")
+                } else if (tab == null) {
+                    val new = Tab(tabs.maxOf { it.id } + 1, title, "", icon, color)
+                    tabs.add(new)
+                    current = new.id
+                    changeTabs()
+                } else {
+                    // Een andere naam: de oude ondertitel past dan niet meer.
+                    if (title != tab.title) tab.subtitle = ""
+                    tab.title = title
+                    tab.icon = icon
+                    tab.color = color
+                    changeTabs()
+                }
+            }
+            .setNegativeButton("Annuleren", null)
+            .show()
+    }
+
+    private fun deleteTab(tab: Tab) {
+        val own = tiles.filter { it.tab == tab.id }
+
+        fun remove(moveTo: Tab?) {
+            tiles.removeAll(own)
+            if (moveTo != null) own.forEach { it.tab = moveTo.id; tiles.add(it) }
+            tabs.remove(tab)
+            current = moveTo?.id ?: tabs[0].id
+            TileStore.save(this, tiles)
+            changeTabs()
+        }
+
+        val question = AlertDialog.Builder(this)
+        if (own.isEmpty()) {
+            question.setTitle("Tabblad ${tab.title} verwijderen?")
+                .setPositiveButton("Verwijderen") { _, _ -> remove(null) }
+        } else {
+            val others = tabs.filter { it !== tab }
+            val choices = others.map { "Tegels naar ${it.title}" } + "Tegels ook verwijderen"
+            question.setTitle("${tab.title} verwijderen: wat met de ${if (own.size == 1) "tegel" else "${own.size} tegels"}?")
+                .setItems(choices.toTypedArray()) { _, which -> remove(others.getOrNull(which)) }
+        }
+        question.setNegativeButton("Annuleren", null).show()
     }
 
     private fun open(tile: Tile) {
@@ -313,9 +443,9 @@ class MainActivity : Activity() {
             .setTitle("Naar welk tabblad?")
             .setItems(tabs.map { it.title }.toTypedArray()) { _, which ->
                 tiles.remove(tile)
-                tile.tab = which
+                tile.tab = tabs[which].id
                 tiles.add(tile)
-                current = which
+                current = tile.tab
                 change()
             }
             .show()
