@@ -99,10 +99,16 @@ class PlayerActivity : Activity() {
         root.addView(view, FrameLayout.LayoutParams(full, full))
         controls = buildControls()
         root.addView(controls, FrameLayout.LayoutParams(full, full))
+        controls.vrijVanCamera()
         setContentView(root)
 
         addGestures()
         updateTitle()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) verbergBovenbalk()
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

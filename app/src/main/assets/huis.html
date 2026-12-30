@@ -11,6 +11,11 @@ svg{display:block;width:100%;flex:1;min-height:0}
 .terug{animation-direction:reverse}
 @keyframes loop{to{stroke-dashoffset:-18.1}}
 body{min-height:100vh}
+body{touch-action:none;overflow:hidden}
+#info{position:fixed;left:14px;top:8px;pointer-events:none;font-weight:700;color:#fff;text-shadow:0 0 4px #08161C,0 0 4px #08161C}
+#temp{font-size:24px;line-height:1.1}
+#weer{font-size:10px}
+#klok{font-size:17px;margin-top:4px}
 .regen{animation:regen 1.1s linear infinite}
 @keyframes regen{from{transform:translateY(-20px)}to{transform:translateY(560px)}}
 .sneeuw{animation:sneeuw 7s linear infinite}
@@ -21,6 +26,7 @@ body{min-height:100vh}
 #zon{flex:none;white-space:nowrap;font:12px Sora,sans-serif;color:#EAF6F6;border:0;height:40px;border-radius:20px;padding:0 14px;background:#1D4650}
 </style></head><body>
 <div id="alles"></div>
+<div id="info"></div>
 <script>
 // Zonder koppeling: proef met verzonnen waarden. Met koppeling: echte standen uit Home Assistant.
 var echt = null;                 // laatste gegevens van de app
@@ -82,15 +88,69 @@ function lucht(){
   if(w==='fog') [40,70,104].forEach(function(y,i){ o+=r(i*12,y,330,9,'#DDE6EA',4,'opacity=".35"'); });
   return o+'</g>';
 }
-// Temperatuur en weer, na het huis getekend zodat de schoorsteen er niet overheen valt.
-function weertekst(){
-  if(!gekoppeld()) return '';
-  var w=echt.weer||'';
-  if(!w && echt.temp==null) return '';
-  return '<g font-weight="700" fill="#fff" style="paint-order:stroke;pointer-events:none" stroke="#08161C" stroke-opacity=".6" stroke-width="3"><text x="10" y="30" font-size="24">'+(echt.temp!=null?Math.round(echt.temp)+'°':'')+'</text><text x="11" y="45" font-size="10">'+(WEER[w]||'')+'</text></g>';
+// Temperatuur, weer en klok staan los boven de tekening, zodat ze bij zoomen blijven staan.
+function info_(){
+  var w=gekoppeld()?(echt.weer||''):'', t=gekoppeld()&&echt.temp!=null?Math.round(echt.temp)+'°':'';
+  var nu=new Date(), tijd=nu.getHours()+':'+('0'+nu.getMinutes()).slice(-2);
+  document.getElementById('info').innerHTML=(t?'<div id="temp">'+t+'</div>':'')+(w?'<div id="weer">'+(WEER[w]||'')+'</div>':'')+'<div id="klok">'+tijd+'</div>';
+}
+// Ophaaldagen: op de dag zelf, en de avond ervoor vanaf 17:00.
+var BAK={GREEN:'#3E8E4A',GREY:'#6B7280',PACKAGES:'#E08A2E',PLASTIC:'#E08A2E',PMD:'#E08A2E'};
+function datum(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function ophalen(){
+  var lijst=(echt&&echt.afval)||[], nu=new Date(), vandaag=datum(nu);
+  var m=new Date(nu.getFullYear(),nu.getMonth(),nu.getDate()+1), morgen=datum(m);
+  var vd=lijst.filter(function(a){ return a.datum===vandaag; }), mg=lijst.filter(function(a){ return a.datum===morgen; });
+  if(nu.getHours()>=17 && mg.length) return {wanneer:'morgen', soorten:mg};
+  if(vd.length) return {wanneer:'vandaag', soorten:vd};
+  return null;
+}
+function afvalTekening(){
+  var o=ophalen(); if(!o) return '';
+  var n=Math.min(o.soorten.length,2), g='<g data-afval="1" role="button" aria-label="Ophaaldagen">';
+  o.soorten.slice(0,n).forEach(function(a,i){
+    var x=n===1?304:286+i*34;
+    g+='<g transform="translate('+x+' 780)">';
+    if(a.soort==='PAPER'){
+      [0,2,-1,1,0].forEach(function(dx,j){ var y=33-j*5; g+=r(dx,y,28,5,'#E9E5DA',1,'stroke="#9A958A" stroke-width=".7"')+lijn('M'+(dx+3)+' '+(y+2.6)+'h9M'+(dx+17)+' '+(y+2.6)+'h7','#8A857A',.8); });
+      g+=lijn('M14 13v25','#B5523F',2)+'<path d="M14 13c-7-7-9 1 0 0c9 1 7-7 0 0" fill="none" stroke="#B5523F" stroke-width="1.5"/>';
+    } else {
+      var f=BAK[a.soort]||'#4A8496';
+      g+=r(2,9,22,30,f,3)+r(0,4,26,7,f,2)+r(0,4,26,7,'#fff',2,'opacity=".18"')+c(6,40,3.5,'#222')+c(20,40,3.5,'#222');
+    }
+    g+='</g>';
+  });
+  return g+'<text x="317" y="836" font-size="10" font-weight="700" text-anchor="middle" fill="#E9E5DA">'+o.wanneer+'</text>'+r(282,776,72,66,'transparent',0)+'</g>';
+}
+// Zoomen: we verschuiven alleen het kijkvenster van de tekening, zo blijft alles scherp.
+var zicht={z:1,x:0,y:0};
+function venster(){ return zicht.x+' '+zicht.y+' '+360/zicht.z+' '+846/zicht.z; }
+function zetZicht(z,x,y){
+  z=Math.max(1,Math.min(4,z));
+  zicht={z:z, x:Math.max(0,Math.min(360-360/z,x)), y:Math.max(0,Math.min(846-846/z,y))};
+  var s=document.querySelector('#alles svg'); if(s) s.setAttribute('viewBox',venster());
+  // Ingezoomd zouden temperatuur en klok over de kamers vallen.
+  document.getElementById('info').style.opacity=z>1.01?'0':'1';
+}
+// Maat van de tekening op het scherm: schaal bij zoom 1 en de linkerbovenhoek.
+function maat(){
+  var b=document.querySelector('#alles svg').getBoundingClientRect(), s=Math.min(b.width/360,b.height/846);
+  return {s:s, links:b.left+(b.width-360*s)/2, boven:b.top+(b.height-846*s)/2, breed:b.width, hoog:b.height};
+}
+function punt(cx,cy){ var m=maat(); return {x:zicht.x+(cx-m.links)/(m.s*zicht.z), y:zicht.y+(cy-m.boven)/(m.s*zicht.z)}; }
+var KAMERS=[[16,116,224,120],[246,116,98,120],[16,242,328,216],[16,464,328,150],[16,620,210,110],[232,620,112,110]];
+function tikKamer(cx,cy){
+  if(zicht.z>1.01){ zetZicht(1,0,0); return; }
+  var q=punt(cx,cy), m=maat();
+  var k=KAMERS.filter(function(k){ return q.x>=k[0]&&q.x<=k[0]+k[2]&&q.y>=k[1]&&q.y<=k[1]+k[3]; })[0];
+  if(!k) return;
+  // Brede kamers passen al bijna: toch flink inzoomen, rond de plek van de tik.
+  var past=Math.min(m.breed/(k[2]*m.s),m.hoog/(k[3]*m.s))*0.96, z=Math.max(1.8,Math.min(3,past));
+  var zien=360/z, x=k[2]<=zien?k[0]+k[2]/2-zien/2:Math.max(k[0]-4,Math.min(k[0]+k[2]+4-zien,q.x-zien/2));
+  zetZicht(z,x,k[1]+k[3]/2-423/z);
 }
 function huis(){
-  var s='<svg viewBox="0 0 360 846" font-family="Sora,sans-serif"><defs><radialGradient id="g"><stop offset="0" stop-color="#FFE29A" stop-opacity=".95"/><stop offset=".45" stop-color="#FFC45C" stop-opacity=".4"/><stop offset="1" stop-color="#FFC45C" stop-opacity="0"/></radialGradient></defs>';
+  var s='<svg viewBox="'+venster()+'" font-family="Sora,sans-serif"><defs><radialGradient id="g"><stop offset="0" stop-color="#FFE29A" stop-opacity=".95"/><stop offset=".45" stop-color="#FFC45C" stop-opacity=".4"/><stop offset="1" stop-color="#FFC45C" stop-opacity="0"/></radialGradient></defs>';
   s+=lucht();
   // tuin, schoorsteen, dak, zonnepanelen, zon
   s+=r(0,734,360,22,'#2F4A35',11)+r(62,30,24,52,'#8A4A3A')+p('M2 112L180 8L358 112Z','#A4483A');
@@ -201,7 +261,7 @@ function huis(){
   }
   s+='</g>';
   s+=stroom();
-  return s+weertekst()+'</svg>';
+  return s+afvalTekening()+'</svg>';
 }
 
 // Stroom die loopt, zoals bij HomeWizard: stippen over de kabel, in de richting van de stroom.
@@ -233,7 +293,10 @@ function stroom(){
   return o;
 }
 function teken(){
+  if(vingers && vingers.size){ wacht=true; return; }
+  wacht=false;
   kleurLucht();
+  info_();
   document.getElementById('alles').innerHTML=huis();
 }
 // Vanuit het menu in de app: kerstspullen tonen of verbergen (blijft bewaard).
@@ -253,19 +316,50 @@ window.zet=function(d){
 var SERVER={server1:1,server2:1,haven:1,watcher:1,pi2:1};
 var lang=false, timer=null, start=null;
 function ding_(ev){ var g=ev.target.closest && ev.target.closest('[data-k]'); return g?g.getAttribute('data-k'):null; }
+// Vingers op het scherm; tijdens het aanraken wordt er niet opnieuw getekend.
+var vingers=new Map(), knijp=null, sleep=null, versleept=false, wacht=false;
 document.addEventListener('pointerdown',function(ev){
+  if(ev.isPrimary){ vingers.clear(); versleept=false; }
+  vingers.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  clearTimeout(timer);
+  if(vingers.size===2){
+    versleept=true; sleep=null;
+    var v=Array.from(vingers.values()), m=punt((v[0][0]+v[1][0])/2,(v[0][1]+v[1][1])/2);
+    knijp={afstand:Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1])||1, z:zicht.z, p:m};
+    return;
+  }
   lang=false; var k=ding_(ev); start=[ev.clientX,ev.clientY];
+  sleep={x:ev.clientX,y:ev.clientY,zx:zicht.x,zy:zicht.y};
   if(k && gekoppeld() && !SERVER[k] && k!=='pc') timer=setTimeout(function(){ lang=true; window.App.kies(k); },600);
 });
-['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n,function(){ clearTimeout(timer); }); });
-document.addEventListener('pointermove',function(ev){ if(start && Math.abs(ev.clientX-start[0])+Math.abs(ev.clientY-start[1])>14) clearTimeout(timer); });
+document.addEventListener('pointermove',function(ev){
+  if(!vingers.has(ev.pointerId)) return;
+  vingers.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  if(knijp && vingers.size>=2){
+    var v=Array.from(vingers.values()), mx=(v[0][0]+v[1][0])/2, my=(v[0][1]+v[1][1])/2, m=maat();
+    var z=Math.max(1,Math.min(4,knijp.z*Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1])/knijp.afstand));
+    zetZicht(z, knijp.p.x-(mx-m.links)/(m.s*z), knijp.p.y-(my-m.boven)/(m.s*z));
+    return;
+  }
+  if(start && Math.abs(ev.clientX-start[0])+Math.abs(ev.clientY-start[1])>14){
+    clearTimeout(timer);
+    if(sleep && zicht.z>1){ versleept=true; var n=maat().s*zicht.z; zetZicht(zicht.z, sleep.zx-(ev.clientX-sleep.x)/n, sleep.zy-(ev.clientY-sleep.y)/n); }
+  }
+});
+['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n,function(ev){
+  clearTimeout(timer); vingers.delete(ev.pointerId);
+  if(vingers.size<2) knijp=null;
+  if(!vingers.size){ sleep=null; if(wacht) setTimeout(function(){ if(wacht && !vingers.size) teken(); },50); }
+}); });
 document.addEventListener('contextmenu',function(ev){ ev.preventDefault(); });
 function info(t){ if(window.App) window.App.info(t); }
 document.addEventListener('click',function(ev){
   if(lang){ lang=false; return; }
+  if(versleept) return;
+  if(ev.target.closest('[data-afval]')){ if(window.App) window.App.afval(); return; }
   if(ev.target.closest('[data-zon]')){ zon=!zon; teken(); return; }
   if(ev.target.closest('[data-deur]')){ if(window.App) window.App.deur(); return; }
-  var k=ding_(ev); if(!k) return;
+  var k=ding_(ev); if(!k){ tikKamer(ev.clientX,ev.clientY); return; }
   // Servers en pc zijn alleen om te kijken: tikken schakelt nooit iets.
   if(SERVER[k]){ info(k+': '+{aan:'aan',uit:'niet bereikbaar',onbekend:'status onbekend'}[servers[k]]); return; }
   if(k==='pc'){ info('Pc: nog niet in Home Assistant'); return; }
@@ -275,5 +369,8 @@ document.addEventListener('click',function(ev){
 teken();
 // Zonder koppeling verandert de lucht mee met de klok.
 var deel=dagdeel(); setInterval(function(){ if(dagdeel()!==deel){ deel=dagdeel(); teken(); } },60000);
+// Klok bijwerken; bij een nieuwe dag of na 17:00 ook de bakken.
+var bakken=JSON.stringify(ophalen());
+setInterval(function(){ info_(); var nu=JSON.stringify(ophalen()); if(nu!==bakken){ bakken=nu; teken(); } },10000);
 if(window.App) window.App.klaar();
 </script></body></html>

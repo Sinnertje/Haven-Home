@@ -88,6 +88,11 @@ class DoorActivity : Activity() {
         super.onDestroy()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) verbergBovenbalk()
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         render()
@@ -184,6 +189,7 @@ class DoorActivity : Activity() {
         list.addHeaderView(header, null, false)
         list.adapter = adapter
         root.addView(list, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        root.vrijVanCamera()
         setContentView(root)
         refresh()
     }

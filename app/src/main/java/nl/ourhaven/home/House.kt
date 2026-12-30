@@ -10,6 +10,8 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,6 +31,8 @@ class House(private val activity: Activity, private val view: WebView) {
     }
 
     private val link = Koppeling(activity)
+    private val afval = Afval(activity)
+    private var afvalGeprobeerd = 0L
     private val handler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private var running = false
@@ -96,6 +100,16 @@ class House(private val activity: Activity, private val view: WebView) {
         busy = true
         worker.execute {
             val data = JSONObject().put("servers", Kuma.status())
+            // Ophaaldagen: twee keer per dag verversen, bij een fout pas na een uur opnieuw.
+            if (afval.verouderd() && System.currentTimeMillis() - afvalGeprobeerd > 60 * 60 * 1000L) {
+                afvalGeprobeerd = System.currentTimeMillis()
+                try {
+                    afval.haal(afval.code, afval.postcode, afval.number, afval.letter)
+                } catch (e: Exception) {
+                    // Zonder internet blijft de bewaarde lijst gewoon staan.
+                }
+            }
+            data.put("afval", afval.komend())
             val token = link.token
             data.put("gekoppeld", token != null)
             var found = mapOf<String, Entity>()
@@ -294,6 +308,98 @@ class House(private val activity: Activity, private val view: WebView) {
         }
     }
 
+    /** De volgende ophaaldagen als tekst. */
+    private fun ophaaldagen(): String {
+        val list = afval.komend()
+        val format = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale("nl", "NL"))
+        return (0 until minOf(list.length(), 6)).joinToString("\n") {
+            val item = list.getJSONObject(it)
+            "${LocalDate.parse(item.getString("datum")).format(format)}: ${Afval.naam(item.getString("soort"))}"
+        }.ifEmpty { "Geen ophaaldagen bekend" }
+    }
+
+    private fun afvalLijst() {
+        AlertDialog.Builder(activity)
+            .setTitle("Ophaaldagen")
+            .setMessage(ophaaldagen())
+            .setPositiveButton("Sluiten", null)
+            .show()
+    }
+
+    fun afvalSettings() {
+        fun field(tip: String, value: String, type: Int) = EditText(activity).apply {
+            hint = tip
+            setText(value)
+            inputType = type
+        }
+        val link = field(
+            "Link van de afvalkalender plakken", afval.code,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        )
+        val postcode = field(
+            "Postcode", afval.postcode,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        )
+        val number = field("Huisnummer", afval.number, InputType.TYPE_CLASS_NUMBER)
+        val letter = field("Toevoeging (mag leeg)", afval.letter, InputType.TYPE_CLASS_TEXT)
+        val fields = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            if (afval.ingevuld) addView(TextView(activity).apply { text = ophaaldagen() })
+            addView(link)
+            addView(postcode)
+            addView(number)
+            addView(letter)
+        }
+        val dialog = AlertDialog.Builder(activity)
+            .setTitle("Afvalkalender")
+            .setView(ScrollView(activity).apply { addView(fields) })
+            .setPositiveButton("Opslaan") { _, _ ->
+                val code = Afval.codeUit(link.text.toString())
+                val zip = postcode.text.toString().replace(" ", "").uppercase()
+                val house = number.text.toString().trim()
+                when {
+                    code == null -> toast("Plak de hele link van de kalender")
+                    !Regex("[0-9]{4}[A-Z]{2}").matches(zip) -> toast("Vul een postcode in zoals 1234AB")
+                    house.isEmpty() -> toast("Vul je huisnummer in")
+                    else -> ophalen(code, zip, house, letter.text.toString().trim())
+                }
+            }
+            .setNegativeButton("Annuleren", null)
+        if (afval.ingevuld) {
+            dialog.setNeutralButton("Wissen") { _, _ ->
+                afval.wis()
+                refresh()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun ophalen(code: String, postcode: String, number: String, letter: String) {
+        toast("Ophalen...")
+        worker.execute {
+            val problem = try {
+                afval.haal(code, postcode, number, letter)
+                null
+            } catch (e: Afval.NotFound) {
+                "Geen kalender gevonden voor dit adres"
+            } catch (e: Web.WebError) {
+                "De afvaldienst geeft fout ${e.code}"
+            } catch (e: Exception) {
+                "Ophalen lukte niet. Is er internet?"
+            }
+            handler.post {
+                if (problem != null) {
+                    Toast.makeText(activity, problem, Toast.LENGTH_LONG).show()
+                } else {
+                    afvalLijst()
+                    refresh()
+                }
+            }
+        }
+    }
+
     /** Wat de tekening aan de app mag vragen. Het token gaat nooit naar de tekening. */
     inner class Bridge {
         @JavascriptInterface
@@ -307,6 +413,9 @@ class House(private val activity: Activity, private val view: WebView) {
 
         @JavascriptInterface
         fun deur() = handler.post { door() }.let { }
+
+        @JavascriptInterface
+        fun afval() = handler.post { afvalLijst() }.let { }
 
         @JavascriptInterface
         fun info(text: String) = handler.post { toast(text) }.let { }

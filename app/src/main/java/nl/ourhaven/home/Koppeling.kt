@@ -70,7 +70,7 @@ class Koppeling(context: Context) {
 
 /** Een webadres ophalen (of iets sturen). Volgt geen doorverwijzing, zodat het token nergens anders heen gaat. */
 object Web {
-    fun text(address: String, token: String? = null, body: String? = null): String {
+    fun text(address: String, token: String? = null, body: String? = null, type: String = "application/json"): String {
         val connection = URL(address).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 4000
@@ -80,7 +80,7 @@ object Web {
             if (body != null) {
                 connection.requestMethod = "POST"
                 connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Content-Type", type)
                 connection.outputStream.use { it.write(body.toByteArray()) }
             }
             val code = connection.responseCode

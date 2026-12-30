@@ -75,6 +75,11 @@ class MainActivity : Activity() {
         if (current == TabStore.HOUSE) link.start()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) verbergBovenbalk()
+    }
+
     override fun onPause() {
         resumed = false
         link.stop()
@@ -189,6 +194,7 @@ class MainActivity : Activity() {
             navigation(),
             LinearLayout.LayoutParams(MATCH, dp(76)).apply { setMargins(dp(12), 0, dp(12), dp(16)) }
         )
+        root.vrijVanCamera()
         setContentView(root)
     }
 
@@ -202,12 +208,14 @@ class MainActivity : Activity() {
                     isChecked = shown
                 }
                 menu.add(0, 2, 1, "Home Assistant")
-                menu.add(0, 3, 2, "Zoek naar update")
+                menu.add(0, 4, 2, "Afvalkalender")
+                menu.add(0, 3, 3, "Zoek naar update")
                 setOnMenuItemClickListener { item ->
                     when (item.itemId) {
                         1 -> house.evaluateJavascript("zetKerst(${!shown})", null)
                         2 -> link.settings()
                         3 -> Updater.check(this@MainActivity)
+                        4 -> link.afvalSettings()
                     }
                     true
                 }
