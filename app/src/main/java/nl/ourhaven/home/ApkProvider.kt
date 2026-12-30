@@ -10,27 +10,35 @@ import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileNotFoundException
 
-/** Geeft het gedownloade APK-bestand (alleen dat) aan de installer van Android. */
+/** Geeft het gedownloade APK-bestand aan de installer, en een opname aan de app waarmee je deelt. */
 class ApkProvider : ContentProvider() {
 
-    private fun file(): File = Updater.apkFile(context!!)
+    // Alleen deze twee soorten bestanden zijn op te vragen.
+    private fun file(uri: Uri): File {
+        val name = uri.lastPathSegment.orEmpty()
+        val apk = Updater.apkFile(context!!)
+        if (uri.pathSegments.size == 1 && name == apk.name) return apk
+        if (uri.pathSegments.size == 2 && uri.pathSegments[0] == "share" && !name.contains('/') && name.endsWith(".mp4")) {
+            return File(File(context!!.cacheDir, "share"), name)
+        }
+        throw FileNotFoundException(uri.toString())
+    }
 
     override fun onCreate() = true
 
-    override fun getType(uri: Uri) = "application/vnd.android.package-archive"
+    override fun getType(uri: Uri) =
+        if (uri.lastPathSegment.orEmpty().endsWith(".mp4")) "video/mp4" else "application/vnd.android.package-archive"
 
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-        val apk = file()
-        if (uri.lastPathSegment != apk.name || !apk.exists()) throw FileNotFoundException(uri.toString())
-        return ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY)
-    }
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
+        ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.MODE_READ_ONLY)
 
     override fun query(
         uri: Uri, projection: Array<out String>?, selection: String?,
         selectionArgs: Array<out String>?, sortOrder: String?
     ): Cursor {
         val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
-        return MatrixCursor(columns).apply { addRow(arrayOf<Any>(file().name, file().length())) }
+        val found = file(uri)
+        return MatrixCursor(columns).apply { addRow(arrayOf<Any>(found.name, found.length())) }
     }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null

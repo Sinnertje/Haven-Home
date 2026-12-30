@@ -207,7 +207,7 @@ class DoorActivity : Activity() {
             isFocusable = true
             contentDescription = "Opname van $time afspelen"
             setOnClickListener {
-                startActivity(Intent(this@DoorActivity, PlayerActivity::class.java).putExtra("url", recording.video))
+                play(recording)
             }
         }
         val frame = FrameLayout(this).apply {
@@ -245,6 +245,17 @@ class DoorActivity : Activity() {
             pictures.put(address, bitmap)
             runOnUiThread { image.setImageBitmap(bitmap) }
         }
+    }
+
+    // De speler krijgt de hele lijst mee, zodat je daar kunt bladeren.
+    private fun play(recording: Recording) {
+        val all = days.flatMap { it.recordings }
+        startActivity(
+            Intent(this, PlayerActivity::class.java)
+                .putStringArrayListExtra("urls", ArrayList(all.map { it.video }))
+                .putExtra("times", all.map { it.time.time }.toLongArray())
+                .putExtra("index", all.indexOf(recording))
+        )
     }
 
     private fun openReolink() {
