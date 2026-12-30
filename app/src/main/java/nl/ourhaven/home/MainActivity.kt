@@ -243,6 +243,11 @@ class MainActivity : Activity() {
     }
 
     private fun open(tile: Tile) {
+        // De voordeur heeft een eigen scherm met live kijken en de opnames.
+        if (tile.logo == "door") {
+            startActivity(Intent(this, DoorActivity::class.java).putExtra("url", tile.url))
+            return
+        }
         if (tile.pkg.isNotEmpty()) {
             val launch = packageManager.getLaunchIntentForPackage(tile.pkg)
             if (launch != null) {
