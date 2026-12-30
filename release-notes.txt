@@ -1,1 +1,1 @@
-Proefversie: getekend huis bovenaan het tabblad Huis (schakelt nog niets echt)
+Huis met je eigen apparaten (proef, schakelt nog niets); stroomblok niet meer afgesneden

@@ -5,80 +5,122 @@
 @font-face{font-family:Sora;src:url(file:///android_res/font/sora_regular.ttf)}
 @font-face{font-family:Sora;font-weight:700;src:url(file:///android_res/font/sora_bold.ttf)}
 body{margin:0;background:#08161C;color:#EAF6F6;font-family:Sora,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
-button{font:inherit;color:inherit;border:0;padding:0;background:none}
+svg{display:block;width:100%}
+#stroom{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#112933;border-radius:22px;padding:12px 16px;margin-top:8px}
+#zon{flex:none;white-space:nowrap;font:12px Sora,sans-serif;color:#EAF6F6;border:0;height:40px;border-radius:20px;padding:0 14px;background:#1D4650}
 </style></head><body>
-<template id="T"><svg viewBox="0 0 360 500" width="100%" style="display:block;font-family:Sora,sans-serif"><defs><radialGradient id="g"><stop offset="0" stop-color="#FFE29A" stop-opacity=".95"/><stop offset=".45" stop-color="#FFC45C" stop-opacity=".4"/><stop offset="1" stop-color="#FFC45C" stop-opacity="0"/></radialGradient></defs><rect x="0" y="478" width="360" height="22" rx="11" fill="#2F4A35" /><rect x="62" y="30" width="24" height="52" rx="3" fill="#8A4A3A" /><path d="M2 112 L180 8 L358 112 Z" fill="#A4483A" /><path d="M121 46 H239" stroke="#8C3A2F" stroke-width="2"/><path d="M87 66 H273" stroke="#8C3A2F" stroke-width="2"/><path d="M52 86 H308" stroke="#8C3A2F" stroke-width="2"/><g transform="translate(196 30) rotate(30)"><rect x="0" y="0" width="28" height="22" rx="2" fill="{{panel}}" stroke="#C8D6E5" stroke-width="1"/><rect x="31" y="0" width="28" height="22" rx="2" fill="{{panel}}" stroke="#C8D6E5" stroke-width="1"/><rect x="62" y="0" width="28" height="22" rx="2" fill="{{panel}}" stroke="#C8D6E5" stroke-width="1"/><rect x="93" y="0" width="28" height="22" rx="2" fill="{{panel}}" stroke="#C8D6E5" stroke-width="1"/></g><circle cx="326" cy="28" r="15" fill="#FFD75E" opacity="{{sunO}}"/><rect x="10" y="110" width="340" height="370" rx="4" fill="#EADFCB" /><rect x="16" y="116" width="224" height="120" rx="2" fill="#6F5F93" /><rect x="16" y="224" width="224" height="12" fill="#7A5138"/><rect x="246" y="116" width="98" height="120" rx="2" fill="#557C8B" /><rect x="246" y="224" width="98" height="12" fill="#7A5138"/><rect x="16" y="242" width="328" height="116" rx="2" fill="#B4735A" /><rect x="16" y="346" width="328" height="12" fill="#7A5138"/><rect x="16" y="364" width="210" height="110" rx="2" fill="#76946F" /><rect x="16" y="462" width="210" height="12" fill="#7A5138"/><rect x="232" y="364" width="112" height="110" rx="2" fill="#C29D62" /><rect x="232" y="462" width="112" height="12" fill="#7A5138"/><rect x="16" y="116" width="224" height="120" fill="#050D14" opacity="{{r.slaap}}"/><rect x="246" y="116" width="98" height="120" fill="#050D14" opacity="{{r.over}}"/><rect x="16" y="242" width="328" height="116" fill="#050D14" opacity="{{r.woon}}"/><rect x="16" y="364" width="210" height="110" fill="#050D14" opacity="{{r.keuk}}"/><rect x="232" y="364" width="112" height="110" fill="#050D14" opacity="{{r.gang}}"/><text x="23" y="129" font-size="9" font-weight="700" fill="#fff" opacity=".8">Slaapkamer</text><text x="253" y="129" font-size="9" font-weight="700" fill="#fff" opacity=".8">Overloop</text><text x="23" y="255" font-size="9" font-weight="700" fill="#fff" opacity=".8">Woonkamer</text><text x="23" y="377" font-size="9" font-weight="700" fill="#fff" opacity=".8">Keuken</text><text x="239" y="377" font-size="9" font-weight="700" fill="#fff" opacity=".8">Gang</text><circle cx="142" cy="190" r="46" fill="url(#g)" opacity="{{d.tafel.o}}" style="pointer-events:none"/><g onClick="{{d.bed.pick}}" style="cursor:pointer" role="button" aria-label="bed"><rect x="34" y="196" width="8" height="40" rx="3" fill="#5A3A28" /><rect x="40" y="212" width="76" height="14" rx="5" fill="#F1ECE4" /><rect x="46" y="205" width="20" height="10" rx="5" fill="#FFFFFF" /><path d="M68 210 h48 v18 h-48 z" fill="{{d.bed.f}}" /><rect x="40" y="224" width="78" height="6" rx="3" fill="#5A3A28" /><rect x="112" y="224" width="6" height="12" rx="3" fill="#5A3A28" /><path d="M80 205 q4-6 0-12 M94 205 q4-6 0-12" stroke="#FF8A4C" stroke-width="2" fill="none" opacity="{{d.bed.o}}"/><rect x="30" y="190" width="92" height="46" fill="transparent"/></g><g onClick="{{d.tafel.pick}}" style="cursor:pointer" role="button" aria-label="tafel"><rect x="130" y="212" width="26" height="22" rx="3" fill="#6B4632" /><path d="M143 212 V194" stroke="#D9C7A3" stroke-width="3"/><path d="M132 195 l5-15 h12 l5 15 z" fill="{{d.tafel.f}}"/><rect x="126" y="172" width="34" height="64" fill="transparent"/></g><g opacity="{{d.ster.o}}" style="pointer-events:none"><path d="M108 136l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="#CFE3FF"/><path d="M140 152l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="#CFE3FF"/><path d="M178 130l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="#CFE3FF"/><path d="M206 156l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="#CFE3FF"/><path d="M226 134l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="#CFE3FF"/><path d="M80 156l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="#CFE3FF"/><path d="M190 180l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="#CFE3FF"/></g><g onClick="{{d.ster.pick}}" style="cursor:pointer" role="button" aria-label="ster"><rect x="190" y="222" width="26" height="14" rx="5" fill="#2B2F3A" /><circle cx="203" cy="221" r="6" fill="{{d.ster.f}}"/><rect x="182" y="200" width="42" height="36" fill="transparent"/></g><circle cx="294" cy="176" r="50" fill="url(#g)" opacity="{{d.kast.o}}" style="pointer-events:none"/><g onClick="{{d.kast.pick}}" style="cursor:pointer" role="button" aria-label="kast"><rect x="270" y="168" width="48" height="68" rx="3" fill="#6B4632" /><path d="M294 172 V232" stroke="#3E281C" stroke-width="1.5"/><rect x="282" y="156" width="24" height="8" rx="4" fill="{{d.kast.f}}" /><path d="M273 190 h42" stroke="{{d.kast.f}}" stroke-width="3"/><rect x="262" y="150" width="64" height="86" fill="transparent"/></g><circle cx="52" cy="300" r="48" fill="url(#g)" opacity="{{d.vitrine.o}}" style="pointer-events:none"/><circle cx="128" cy="290" r="48" fill="url(#g)" opacity="{{d.planken.o}}" style="pointer-events:none"/><g onClick="{{d.vitrine.pick}}" style="cursor:pointer" role="button" aria-label="vitrine"><rect x="30" y="280" width="44" height="74" rx="3" fill="#5A3A28" /><rect x="35" y="285" width="34" height="62" rx="2" fill="{{d.vitrine.f}}" /><path d="M35 306h34M35 327h34" stroke="#5A3A28" stroke-width="2"/><circle cx="44" cy="301" r="4" fill="#7A2E3A"/><circle cx="60" cy="322" r="4" fill="#7A2E3A"/><circle cx="48" cy="342" r="4" fill="#7A2E3A"/><rect x="28" y="274" width="50" height="82" fill="transparent"/></g><g onClick="{{d.planken.pick}}" style="cursor:pointer" role="button" aria-label="planken"><rect x="96" y="282" width="64" height="5" rx="1" fill="#6B4632" /><path d="M98 289h60" stroke="{{d.planken.f}}" stroke-width="3"/><rect x="102" y="270" width="6" height="12" rx="1" fill="#E6C35C" /><rect x="110" y="270" width="6" height="12" rx="1" fill="#5C8FB8" /><rect x="118" y="270" width="6" height="12" rx="1" fill="#C85C5C" /><rect x="140" y="270" width="6" height="12" rx="1" fill="#8DBE7A" /><rect x="96" y="306" width="64" height="5" rx="1" fill="#6B4632" /><path d="M98 313h60" stroke="{{d.planken.f}}" stroke-width="3"/><rect x="102" y="294" width="6" height="12" rx="1" fill="#E6C35C" /><rect x="110" y="294" width="6" height="12" rx="1" fill="#5C8FB8" /><rect x="118" y="294" width="6" height="12" rx="1" fill="#C85C5C" /><rect x="140" y="294" width="6" height="12" rx="1" fill="#8DBE7A" /><rect x="92" y="268" width="72" height="52" fill="transparent"/></g><rect x="96" y="332" width="70" height="16" rx="7" fill="#3F5E78" /><rect x="92" y="338" width="10" height="16" rx="4" fill="#35506A" /><rect x="160" y="338" width="10" height="16" rx="4" fill="#35506A" /><rect x="98" y="344" width="66" height="10" rx="3" fill="#4A6D8A" /><g onClick="{{d.tv.pick}}" style="cursor:pointer" role="button" aria-label="tv"><rect x="188" y="330" width="70" height="24" rx="3" fill="#5A3A28" /><rect x="190" y="278" width="66" height="42" rx="3" fill="#15171C" /><rect x="194" y="282" width="58" height="34" rx="1" fill="{{d.tv.f}}" /><rect x="218" y="320" width="10" height="10" rx="1" fill="#15171C" /><rect x="186" y="276" width="76" height="80" fill="transparent"/></g><circle cx="312" cy="330" r="44" fill="url(#g)" opacity="{{d.kachel.o}}" style="pointer-events:none"/><g onClick="{{d.kachel.pick}}" style="cursor:pointer" role="button" aria-label="kachel"><rect x="305" y="242" width="8" height="62" rx="1" fill="#3B3F46" /><rect x="292" y="302" width="36" height="46" rx="5" fill="#2C3037" /><rect x="298" y="310" width="24" height="24" rx="3" fill="#17191D" /><path d="M310 331c-8 0-10-7-5-13 1 3 3 4 4 4-1-5 2-8 4-10-1 6 7 9 5 14-1 3-4 5-8 5z" fill="{{d.kachel.f}}"/><rect x="296" y="348" width="4" height="6" rx="1" fill="#2C3037" /><rect x="320" y="348" width="4" height="6" rx="1" fill="#2C3037" /><rect x="284" y="296" width="52" height="60" fill="transparent"/></g><circle cx="70" cy="410" r="54" fill="url(#g)" opacity="{{d.tafelk.o}}" style="pointer-events:none"/><g onClick="{{d.tafelk.pick}}" style="cursor:pointer" role="button" aria-label="tafelk"><path d="M70 364 V388" stroke="#2B2F3A" stroke-width="2"/><path d="M54 402 q2-16 16-16 t16 16 z" fill="{{d.tafelk.f}}"/><rect x="36" y="434" width="68" height="7" rx="3" fill="#8A5A3A" /><path d="M44 441v32M96 441v32" stroke="#6B4632" stroke-width="5"/><rect x="58" y="426" width="10" height="8" rx="2" fill="#E8E2D8" /><rect x="34" y="378" width="74" height="96" fill="transparent"/></g><rect x="122" y="434" width="96" height="40" rx="3" fill="#E8E2D8" /><path d="M154 438v32M186 438v32" stroke="#B9B0A0" stroke-width="1.5"/><g onClick="{{d.radio.pick}}" style="cursor:pointer" role="button" aria-label="radio"><rect x="128" y="412" width="30" height="22" rx="4" fill="#22252B" /><circle cx="143" cy="423" r="7" fill="#444A55"/><circle cx="153" cy="417" r="2.5" fill="{{d.radio.f}}"/><g opacity="{{d.radio.o}}" fill="#FFE29A" font-size="14"><text x="120" y="404">♪</text><text x="150" y="398">♫</text></g><rect x="122" y="394" width="42" height="40" fill="transparent"/></g><g onClick="{{d.brood.pick}}" style="cursor:pointer" role="button" aria-label="brood"><rect x="176" y="406" width="34" height="28" rx="8" fill="#C9CED6" /><rect x="183" y="411" width="20" height="9" rx="2" fill="#3A3F48" /><circle cx="202" cy="427" r="3" fill="{{d.brood.f}}"/><path d="M186 402q4-5 0-10M198 402q4-5 0-10" stroke="#fff" stroke-width="2" fill="none" opacity="{{d.brood.o}}"/><rect x="170" y="390" width="46" height="46" fill="transparent"/></g><circle cx="292" cy="392" r="46" fill="url(#g)" opacity="{{d.gang.o}}" style="pointer-events:none"/><circle cx="251" cy="392" r="28" fill="url(#g)" opacity="{{d.spot.o}}" style="pointer-events:none"/><g onClick="{{d.trap.pick}}" style="cursor:pointer" role="button" aria-label="trap"><path d="M270 474 h10 v-12 h11 v-12 h11 v-12 h11 v-12 h11 v-12 h11 v-12 h9 v72 z" fill="#8A5A3A" /><path d="M280 463h9M291 451h9M302 439h9M313 427h9M324 415h9" stroke="{{d.trap.f}}" stroke-width="3" stroke-linecap="round"/><rect x="272" y="400" width="74" height="76" fill="transparent"/></g><g onClick="{{d.gang.pick}}" style="cursor:pointer" role="button" aria-label="gang"><path d="M292 364v12" stroke="#2B2F3A" stroke-width="2"/><path d="M279 376 h26 a13 11 0 0 1 -26 0z" fill="{{d.gang.f}}"/><rect x="272" y="366" width="40" height="32" fill="transparent"/></g><rect x="240" y="408" width="24" height="66" rx="3" fill="#3E5C4A" /><circle cx="259" cy="442" r="2.2" fill="#E6C35C"/><g onClick="{{d.spot.pick}}" style="cursor:pointer" role="button" aria-label="spot"><rect x="246" y="392" width="12" height="8" rx="2" fill="#2B2F3A" /><circle cx="252" cy="402" r="4" fill="{{d.spot.f}}"/><rect x="238" y="384" width="28" height="24" fill="transparent"/></g></svg><div style="display:flex;align-items:center;justify-content:space-between;background:#112933;border-radius:22px;padding:12px 16px"><div><div style="font-size:11px;color:#8FB0B6">Proef, verzonnen · {{powerText}}</div><div style="{{powerStyle}}">{{power}}</div></div><button type="button" onClick="{{toggleSun}}" style="height:40px;border-radius:20px;padding:0 14px;background:#1D4650;font-size:12px">{{sunText}}</button></div></template>
-<div id="O"></div>
+<div id="alles"></div>
 <script>
-const TPL=document.getElementById('T'),OUT=document.getElementById('O');
-
-const get=(o,p)=>p==='true'?true:p==='false'?false:p.split('.').reduce((a,k)=>a?.[k],o);
-function walk(n,s){ if(n.nodeType===3){const t=document.createTextNode(n.textContent.replace(/{{(.*?)}}/g,(m,p)=>get(s,p.trim())));return [t];}
- if(n.nodeType!==1)return [];
- const tag=n.tagName.toLowerCase(), hole=a=>get(s,n.getAttribute(a).replace(/[{}]/g,'').trim());
- const kids=x=>[...n.childNodes].flatMap(c=>walk(c,x));
- if(tag==='sc-if') return hole('value')?kids(s):[];
- if(tag==='sc-for') return hole('list').flatMap(i=>kids({...s,[n.getAttribute('as')]:i}));
- const e=document.createElementNS(n.namespaceURI,n.localName);
- for(const a of n.attributes){ if(a.name==='onclick'){const f=hole(a.name); e.addEventListener('click',f); continue;} e.setAttribute(a.name,a.value.replace(/{{(.*?)}}/g,(m,p)=>get(s,p.trim()))); }
- e.append(...kids(s)); return [e];}
-class DCLogic{constructor(){this.props={}} setState(x){Object.assign(this.state,x);this.draw()} draw(){const v=this.renderVals();OUT.replaceChildren(...[...TPL.content.childNodes].flatMap(c=>walk(c,v)))}}
-
-
-
-const DEV = {
- tafel:['Tafellamp','💡','Slaapkamer',6,true], bed:['Bedwarmte','🛏','Slaapkamer',60,false], ster:['Sterren','✨','Slaapkamer',8,false],
- kast:['Kastlamp','💡','Overloop',5,false],
- vitrine:['Vitrines','💡','Woonkamer',20,true], planken:['Planken','💡','Woonkamer',12,true], kachel:['Kachel','🔥','Woonkamer',900,false], tv:['Tv','📺','Woonkamer',110,false],
- gang:['Ganglamp','💡','Gang',9,false], trap:['Trap','💡','Gang',7,false],
- tafelk:['Eettafel','💡','Keuken',18,true], radio:['Muziek','🔊','Keuken',15,true], brood:['Brood','🍞','Keuken',450,false],
- spot:['Spotje','🔦','Voordeur',5,false]
+// Proefversie: verzonnen waarden, er schakelt thuis niets.
+// naam: [watt, begint aan]
+var DEV = {
+  bed:[60,false], tafel:[6,true], ster:[8,false],
+  strip:[24,false], panelen:[30,false], planken:[12,true], mood:[15,false], vgroot:[20,true], vklein:[10,true],
+  tv:[110,false], vloer:[14,false], boom:[18,false], kachel:[900,false],
+  eettafel:[25,true], radio:[15,true], brood:[450,false], dorp:[6,false],
+  gang:[9,false], gtafel:[7,false], trap:[12,false]
 };
+var NAMEN = {bed:'Bedverwarming',tafel:'Tafellamp slaapkamer',ster:'Sterrenprojector',strip:'Ledstrip',panelen:'Ledpanelen',planken:'Planken bij pc',mood:'Moodlights',vgroot:'Grote vitrine',vklein:'Kleine vitrine',tv:'Tv',vloer:'Vloerlamp',boom:'Kerstboom',kachel:'Kachel',eettafel:'Keukentafel',radio:'Muziek',brood:'Broodbakmachine',dorp:'Kerstdorp',gang:'Ganglamp',gtafel:'Tafellamp gang',trap:'Trapspots'};
+var aan = {}; for (var k in DEV) aan[k] = DEV[k][1];
+var zon = false;
 
-class Component extends DCLogic {
+function r(x,y,w,h,f,rx,extra){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(rx==null?3:rx)+'" fill="'+f+'" '+(extra||'')+'/>';}
+function p(d,f,extra){return '<path d="'+d+'" fill="'+f+'" '+(extra||'')+'/>';}
+function c(x,y,rad,f){return '<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="'+f+'"/>';}
+function lijn(d,kleur,dik){return '<path d="'+d+'" fill="none" stroke="'+kleur+'" stroke-width="'+dik+'" stroke-linecap="round"/>';}
+function kleur(k,a,b){return aan[k]?a:b;}
+function gloed(k,x,y,rad){return aan[k]?'<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="url(#g)" style="pointer-events:none"/>':'';}
+function ding(k,inhoud,x,y,w,h){return '<g data-k="'+k+'" role="button" aria-label="'+NAMEN[k]+'">'+inhoud+r(x,y,w,h,'transparent',0)+'</g>';}
 
-  state = { on: Object.fromEntries(Object.keys(DEV).map(k => [k, DEV[k][4]])), sun: false, up: false };
-  flip(k) { this.setState({ on: { ...this.state.on, [k]: !this.state.on[k] } }); }
-  base() {
-    const on = this.state.on;
-    const used = 180 + Object.keys(DEV).reduce((s, k) => s + (on[k] ? DEV[k][3] : 0), 0);
-    const net = used - (this.state.sun ? 1400 : 0);
-    return {
-      on, net,
-      power: Math.abs(net) + ' W',
-      powerText: net < 0 ? 'je levert terug' : 'uit het net',
-      powerStyle: 'font-size:26px;font-weight:700;color:' + (net < 0 ? '#5EE6A0' : '#FFB86B'),
-      sunText: this.state.sun ? '☀ Zon schijnt' : '☁ Geen zon',
-      toggleSun: () => this.setState({ sun: !this.state.sun }),
-      count: Object.keys(DEV).filter(k => on[k]).length + ' dingen aan'
-    };
-  }
-  dev(k, x, y) {
-    const a = this.state.on[k];
-    return { name: DEV[k][0], icon: DEV[k][1], pick: () => this.flip(k),
-      style: 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:54px;text-align:center',
-      dot: 'display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin:0 auto;border-radius:18px;font-size:18px;' +
-        (a ? 'background:#FFD27A;box-shadow:0 0 18px 6px rgba(255,200,90,.55)' : 'background:#24414B;filter:grayscale(1);opacity:.6') };
-  }
-  room(keys, css) {
-    const lit = keys.some(k => this.state.on[k]);
-    return css + ';position:absolute;box-sizing:border-box;border:2px solid #0B1F26;background:' + (lit ? '#4A4230' : '#132A33');
-  }
+function huis(){
+  var s='<svg viewBox="0 0 360 600" font-family="Sora,sans-serif"><defs><radialGradient id="g"><stop offset="0" stop-color="#FFE29A" stop-opacity=".95"/><stop offset=".45" stop-color="#FFC45C" stop-opacity=".4"/><stop offset="1" stop-color="#FFC45C" stop-opacity="0"/></radialGradient></defs>';
+  // tuin, schoorsteen, dak, zonnepanelen, zon
+  s+=r(0,578,360,22,'#2F4A35',11)+r(62,30,24,52,'#8A4A3A')+p('M2 112L180 8L358 112Z','#A4483A');
+  s+=lijn('M121 46H239M87 66H273M52 86H308','#8C3A2F',2);
+  s+='<g transform="translate(196 30) rotate(30)">';
+  for(var i=0;i<4;i++) s+=r(i*31,0,28,22,zon?'#4F9BEA':'#243B57',2,'stroke="#C8D6E5"');
+  s+='</g>'; if(zon) s+=c(326,28,15,'#FFD75E');
+  s+=r(10,110,340,470,'#EADFCB',4);
+  var kamers=[['Slaapkamer',16,116,328,120,'#6F5F93',['bed','tafel','ster']],
+    ['Woonkamer',16,242,328,216,'#B4735A',['strip','panelen','planken','mood','vgroot','vklein','tv','vloer','boom','kachel']],
+    ['Keuken',16,464,210,110,'#76946F',['eettafel','radio','brood','dorp']],
+    ['Gang',232,464,112,110,'#C29D62',['gang','gtafel','trap']]];
+  kamers.forEach(function(q){ s+=r(q[1],q[2],q[3],q[4],q[5],2)+r(q[1],q[2]+q[4]-12,q[3],12,'#7A5138',0); });
+  kamers.forEach(function(q){ // donker als er geen licht is
+    if(!q[6].some(function(k){return aan[k];})) s+=r(q[1],q[2],q[3],q[4],'#050D14',2,'opacity=".55"');
+    s+='<text x="'+(q[1]+7)+'" y="'+(q[2]+13)+'" font-size="9" font-weight="700" fill="#fff" opacity=".85">'+q[0]+'</text>';
+  });
 
-  renderVals() {
-    const v = this.base(), on = this.state.on;
-    const NEON = false;
-    const col = { bed: ['#E4793F','#8C7BB0'], tafel: ['#FFE29A','#B8A98C'], ster: ['#9FC4FF','#596070'], kast: ['#FFE29A','#4A4F58'], vitrine: ['#FFE6A8','#2B3A42'], planken: ['#FFE29A','#4A4038'], tv: ['#7FD0FF','#232830'], kachel: ['#FF8A2A','#4A2E22'], tafelk: ['#FFD97A','#8A8F98'], radio: ['#5EE6A0','#555B66'], brood: ['#FF6B4A','#6A707A'], trap: ['#FFE29A','#5A3A28'], gang: ['#FFE29A','#8A8F98'], spot: ['#FFF0B8','#6A707A'] };
-    v.d = {};
-    Object.keys(DEV).forEach(k => { v.d[k] = { pick: () => this.flip(k), o: on[k] ? 1 : 0, f: on[k] ? col[k][0] : (NEON ? '#1C3540' : col[k][1]) }; });
-    const dark = keys => keys.some(k => on[k]) ? 0 : (NEON ? 0.15 : 0.55);
-    v.r = { slaap: dark(['tafel','bed','ster']), over: dark(['kast']), woon: dark(['vitrine','planken','tv','kachel']), keuk: dark(['tafelk','brood','radio']), gang: dark(['gang','trap','spot']) };
-    v.sunO = this.state.sun ? 1 : 0;
-    v.panel = this.state.sun ? '#4F9BEA' : '#243B57';
-    v.chips = Object.keys(DEV).filter(k => on[k]).map(k => ({ name: DEV[k][0], pick: () => this.flip(k) }));
-    return v;
-  }
+  // slaapkamer
+  s+=gloed('tafel',174,188,48);
+  s+=ding('bed',r(34,196,8,40,'#5A3A28')+r(40,212,86,14,'#F1ECE4',5)+r(46,205,22,10,'#fff',5)+p('M72 210h54v18H72z',kleur('bed','#E4793F','#8C7BB0'))+r(40,224,88,6,'#5A3A28')+r(122,224,6,12,'#5A3A28')+(aan.bed?lijn('M86 205q4-6 0-12M102 205q4-6 0-12','#FF8A4C',2):''),30,188,104,48);
+  s+=ding('tafel',r(160,212,28,22,'#6B4632')+lijn('M174 212V194','#D9C7A3',3)+p('M163 195l5-15h12l5 15z',kleur('tafel','#FFE29A','#B8A98C')),154,172,40,64);
+  if(aan.ster) [[60,142],[108,160],[140,136],[218,150],[250,132],[282,166],[324,140],[236,184]].forEach(function(a){ s+=p('M'+a[0]+' '+(a[1]-4)+'l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z','#CFE3FF'); });
+  s+=ding('ster',r(288,222,28,14,'#2B2F3A',5)+c(302,220,7,kleur('ster','#9FC4FF','#596070')),278,200,48,36);
+
+  // woonkamer, bovenste rij
+  s+=ding('strip',lijn('M86 252H336',kleur('strip','#C77DFF','#5B4A52'),4)+(aan.strip?lijn('M86 252H336','#C77DFF55',12):''),90,244,246,20);
+  s+=gloed('planken',62,296,46);
+  var pl=''; [288,314].forEach(function(y){ pl+=r(30,y,64,5,'#6B4632',1)+lijn('M32 '+(y+8)+'h60',kleur('planken','#FFE29A','#4A4038'),3);
+    [[36,'#E6C35C'],[44,'#5C8FB8'],[52,'#C85C5C'],[74,'#8DBE7A']].forEach(function(b){pl+=r(b[0],y-12,6,12,b[1],1);}); });
+  s+=ding('planken',pl,26,270,72,58);
+  var hex='',kl=['#FF6B8A','#5EE6A0','#7FD0FF','#FFD97A','#C9A7FF'];
+  [[138,290],[156,300],[174,290],[192,300],[156,321]].forEach(function(a,i){ var x=a[0],y=a[1];
+    hex+=p('M'+(x-9)+' '+(y-5)+'L'+x+' '+(y-10)+'L'+(x+9)+' '+(y-5)+'V'+(y+5)+'L'+x+' '+(y+10)+'L'+(x-9)+' '+(y+5)+'Z',kleur('panelen',kl[i],'#4A4F58')); });
+  s+=ding('panelen',hex,124,274,82,62);
+  s+=gloed('mood',256,310,40);
+  var m=r(222,318,70,5,'#6B4632',1); [['#FF6B8A',234],['#7FD0FF',256],['#5EE6A0',278]].forEach(function(a){ m+=c(a[1],309,9,kleur('mood',a[0],'#5A5F68')); });
+  s+=ding('mood',m,218,292,80,36);
+
+  // woonkamer, onderste rij
+  s+=gloed('vgroot',48,396,52)+gloed('vklein',96,420,32);
+  s+=ding('vgroot',r(26,348,46,98,'#5A3A28')+r(31,353,36,86,kleur('vgroot','#FFE6A8','#2B3A42'),2)+lijn('M31 382h36M31 411h36','#5A3A28',2)+c(42,375,5,'#7A2E3A')+c(56,404,5,'#7A2E3A')+c(45,433,5,'#7A2E3A'),22,342,54,106);
+  s+=ding('vklein',r(80,394,34,52,'#5A3A28')+r(84,398,26,42,kleur('vklein','#FFE6A8','#2B3A42'),2)+lijn('M84 419h26','#5A3A28',2)+c(92,413,4,'#3F5E78')+c(101,434,4,'#3F5E78'),77,388,40,60);
+  s+=ding('tv',r(128,422,72,24,'#5A3A28')+r(130,368,68,44,'#15171C')+r(134,372,60,36,kleur('tv','#7FD0FF','#232830'),1)+r(159,412,10,10,'#15171C',1),124,364,80,82);
+  s+=gloed('vloer',218,362,44);
+  s+=ding('vloer',lijn('M218 362V442','#2B2F3A',3)+r(207,441,22,5,'#2B2F3A',2)+p('M208 366l4-20h12l4 20z',kleur('vloer','#FFE29A','#8A8F98')),204,340,28,106);
+  s+=ding('boom',r(256,436,10,10,'#6B4632',1)+p('M261 356l18 28h-9l16 26h-10l14 28h-58l14-28h-10l16-26h-9z','#2E6B45')+(aan.boom?[[261,358,'#FFE29A'],[254,382,'#FF6B8A'],[270,398,'#7FD0FF'],[250,414,'#FFD97A'],[268,424,'#FF6B8A'],[248,432,'#7FD0FF'],[280,434,'#FFD97A']].map(function(a){return c(a[0],a[1],3,a[2]);}).join(''):''),236,350,50,96);
+  s+=gloed('kachel',318,416,40);
+  s+=ding('kachel',r(314,242,8,148,'#3B3F46',1)+r(298,388,40,50,'#2C3037',5)+r(304,397,28,26,'#17191D')+p('M318 420c-8 0-10-7-5-13 1 3 3 4 4 4-1-5 2-8 4-10-1 6 7 9 5 14-1 3-4 5-8 5z',kleur('kachel','#FF8A2A','#4A2E22'))+r(302,438,5,8,'#2C3037',1)+r(329,438,5,8,'#2C3037',1),292,382,50,64);
+
+  // keuken
+  s+=gloed('eettafel',70,510,54);
+  var e=lijn('M70 464V482M36 483H104','#2B2F3A',2); [38,54,70,86,102].forEach(function(x){ e+=p('M'+(x-6)+' 493q1-9 6-9t6 9z',kleur('eettafel','#FFD97A','#8A8F98')); });
+  e+=r(36,534,68,7,'#8A5A3A')+lijn('M44 541v31M96 541v31','#6B4632',5);
+  s+=ding('eettafel',e,28,476,84,96);
+  s+=r(122,534,96,40,'#E8E2D8')+lijn('M154 538v32M186 538v32','#B9B0A0',1.5);
+  s+=ding('radio',r(126,512,30,22,'#22252B',4)+c(141,523,7,'#444A55')+c(151,517,2.5,kleur('radio','#5EE6A0','#555B66'))+(aan.radio?'<g fill="#FFE29A" font-size="13"><text x="116" y="508">♪</text><text x="142" y="505">♫</text></g>':''),118,500,42,36);
+  s+=ding('brood',r(170,506,34,28,'#C9CED6',8)+r(177,511,20,9,'#3A3F48',2)+c(196,527,3,kleur('brood','#FF6B4A','#6A707A'))+(aan.brood?lijn('M180 502q4-5 0-10M192 502q4-5 0-10','#fff',2):''),164,494,46,42);
+  var d=r(158,486,60,4,'#6B4632',1); [[161,'#C85C5C'],[180,'#5C8FB8'],[199,'#E8E2D8']].forEach(function(a){ var x=a[0];
+    d+=r(x,475,15,11,a[1],1)+p('M'+(x-2)+' 476l9.5-9 9.5 9z','#F4F6F8')+r(x+5,478,5,5,kleur('dorp','#FFE29A','#3A3F48'),0); });
+  s+=ding('dorp',d,156,464,64,30);
+
+  // gang
+  s+=gloed('gang',298,492,42)+gloed('gtafel',251,536,30);
+  s+=ding('gang',lijn('M298 464v12','#2B2F3A',2)+p('M285 476h26a13 11 0 0 1-26 0z',kleur('gang','#FFE29A','#8A8F98')),280,466,36,30);
+  s+=ding('gtafel',r(240,548,22,4,'#6B4632',1)+lijn('M244 552v20M258 552v20','#6B4632',3)+lijn('M251 548v-10','#D9C7A3',2)+p('M243 539l3-12h10l3 12z',kleur('gtafel','#FFE29A','#B8A98C')),236,520,30,52);
+  var t=p('M270 574h10v-12h11v-12h11v-12h11v-12h11v-12h11v-12h9v72z','#8A5A3A');
+  [[281,562],[303,538],[325,514]].forEach(function(a){ t+=lijn('M'+a[0]+' '+a[1]+'h9',kleur('trap','#FFF0B8','#5A3A28'),4); });
+  s+=ding('trap',t,270,500,74,74);
+  return s+'</svg>';
 }
 
-new Component().draw();
+function teken(){
+  var watt=180; for(var k in DEV) if(aan[k]) watt+=DEV[k][0];
+  var net=watt-(zon?1400:0);
+  document.getElementById('alles').innerHTML=huis()+
+    '<div id="stroom"><div><div style="font-size:11px;color:#8FB0B6">Proef, verzonnen<br>'+(net<0?'je levert terug':'uit het net')+'</div>'+
+    '<div style="font-size:26px;font-weight:700;color:'+(net<0?'#5EE6A0':'#FFB86B')+'">'+Math.abs(net)+' W</div></div>'+
+    '<button id="zon">'+(zon?'☀ Zon schijnt':'☁ Geen zon')+'</button></div>';
+  meld();
+}
+// De app vertellen hoe hoog de tekening is, zodat er niets wordt afgesneden.
+function meld(){ if(window.App) window.App.hoogte(Math.ceil(document.getElementById('alles').getBoundingClientRect().height)); }
+document.addEventListener('click',function(ev){
+  if(ev.target.closest('#zon')){ zon=!zon; teken(); return; }
+  var g=ev.target.closest('[data-k]'); if(g){ var k=g.getAttribute('data-k'); aan[k]=!aan[k]; teken(); }
+});
+window.addEventListener('resize',meld);
+document.fonts.ready.then(meld);
+teken();
 </script></body></html>

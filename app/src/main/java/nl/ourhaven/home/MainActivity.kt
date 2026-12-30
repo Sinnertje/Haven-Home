@@ -18,6 +18,7 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -47,9 +48,30 @@ class MainActivity : Activity() {
     private val house: WebView by lazy {
         WebView(this).apply {
             settings.javaScriptEnabled = true
+            // Grote letters op de telefoon mogen de tekening niet uit elkaar duwen.
+            settings.textZoom = 100
+            // Alleen ons eigen bestand uit de app wordt geladen.
+            addJavascriptInterface(HouseSize(), "App")
             setBackgroundColor(page)
             isVerticalScrollBarEnabled = false
             loadUrl("file:///android_asset/huis.html")
+        }
+    }
+
+    /** Hoogte van de tekening in dp, zoals de pagina die zelf meet (0 = nog niet bekend). */
+    private var houseHeight = 0
+
+    private inner class HouseSize {
+        @JavascriptInterface
+        fun hoogte(value: Int) {
+            runOnUiThread {
+                if (value <= 0 || value == houseHeight) return@runOnUiThread
+                houseHeight = value
+                house.layoutParams?.let {
+                    it.height = dp(value)
+                    house.layoutParams = it
+                }
+            }
         }
     }
 
@@ -113,9 +135,9 @@ class MainActivity : Activity() {
         // Proefversie van het getekende huis, bovenaan het tabblad Huis.
         if (tab.id == 0) {
             (house.parent as? ViewGroup)?.removeView(house)
-            // De tekening is 360 x 500, met daaronder het stroomblok.
+            // De tekening is 360 x 600, met daaronder het stroomblok. De pagina meldt daarna de echte hoogte.
             val width = resources.configuration.screenWidthDp.coerceAtMost(440) - 40
-            val height = width * 500 / 360 + 80
+            val height = if (houseHeight > 0) houseHeight else width * 600 / 360 + 100
             content.addView(
                 house,
                 LinearLayout.LayoutParams(dp(width), dp(height)).apply {
