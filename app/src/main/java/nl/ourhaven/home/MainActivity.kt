@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -99,6 +100,9 @@ class MainActivity : Activity() {
         typeface = face
     }
 
+    /** Vaste lettergrootte voor de onderbalk, zodat grote telefoonletters niets afkappen. */
+    private fun TextView.fixedSize(size: Float) = setTextSize(TypedValue.COMPLEX_UNIT_DIP, size)
+
     private fun render() {
         val tab = tabs.firstOrNull { it.id == current } ?: tabs[0]
         current = tab.id
@@ -139,7 +143,7 @@ class MainActivity : Activity() {
         }
         root.addView(
             navigation(),
-            LinearLayout.LayoutParams(MATCH, dp(76)).apply { setMargins(dp(20), 0, dp(20), dp(16)) }
+            LinearLayout.LayoutParams(MATCH, dp(76)).apply { setMargins(dp(12), 0, dp(12), dp(16)) }
         )
         setContentView(root)
     }
@@ -233,7 +237,7 @@ class MainActivity : Activity() {
     private fun navigation(): View {
         val bar = LinearLayout(this).apply {
             background = rounded(surface, 38)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(6), dp(5), dp(6), dp(5))
         }
         tabs.forEachIndexed { index, tab ->
             if (tab.id == TabStore.HOUSE) {
@@ -260,10 +264,11 @@ class MainActivity : Activity() {
                 imageTintList = ColorStateList.valueOf(color)
             }
             item.addView(icon, LinearLayout.LayoutParams(dp(22), dp(22)))
-            val name = label(tab.title, if (tabs.size > 3) 11f else 12f, color, regular).apply {
+            val name = label(tab.title, 11f, color, regular).apply {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }
+            name.fixedSize(11f)
             item.addView(name, LinearLayout.LayoutParams(WRAP, WRAP))
             bar.addView(item, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (index > 0) leftMargin = dp(4) })
         }
@@ -300,9 +305,9 @@ class MainActivity : Activity() {
             imageTintList = ColorStateList.valueOf(color)
         }
         circle.addView(icon, LinearLayout.LayoutParams(dp(26), dp(26)))
-        circle.addView(label(tab.title, 10f, color, semibold).apply { maxLines = 1 })
+        circle.addView(label(tab.title, 11f, color, semibold).apply { maxLines = 1; fixedSize(11f) })
         return FrameLayout(this).apply {
-            addView(circle, FrameLayout.LayoutParams(dp(60), dp(60), Gravity.CENTER))
+            addView(circle, FrameLayout.LayoutParams(dp(66), dp(66), Gravity.CENTER))
         }
     }
 

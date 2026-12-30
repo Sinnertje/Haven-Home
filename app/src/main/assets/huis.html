@@ -20,11 +20,11 @@ svg{display:block;width:100%;flex:1;min-height:0}
 var DEV = {
   bed:[60,false], tafel:[6,true], ster:[8,false],
   strip:[24,false], panelen:[30,false], planken:[12,true], mood:[15,false], vgroot:[20,true], vklein:[10,true],
-  tv:[110,false], vloer:[14,false], boom:[18,false], kachel:[900,false],
+  tv:[110,false], vloer:[14,false], boom:[18,false], kachel:[900,false], pc:[120,true], haven:[0,true], server1:[0,true], server2:[0,true], watcher:[0,true], pi2:[0,true],
   eettafel:[25,true], radio:[15,true], brood:[450,false], dorp:[6,false],
   gang:[9,false], gtafel:[7,false], trap:[12,false], overloop:[7,true], kast:[5,true]
 };
-var NAMEN = {bed:'Bedverwarming',tafel:'Tafellamp slaapkamer',ster:'Sterrenprojector',strip:'Ledstrip',panelen:'Ledpanelen',planken:'Planken bij pc',mood:'Moodlights',vgroot:'Grote vitrine',vklein:'Kleine vitrine',tv:'Tv',vloer:'Vloerlamp',boom:'Kerstboom',kachel:'Kachel',eettafel:'Keukentafel',radio:'Muziek',brood:'Broodbakmachine',dorp:'Kerstdorp',gang:'Ganglamp',gtafel:'Tafellamp gang',trap:'Trapspots',overloop:'Lamp overloop',kast:'Kast overloop'};
+var NAMEN = {pc:'Pc',haven:'haven',server1:'server1',server2:'server2',watcher:'watcher',pi2:'pi2',bed:'Bedverwarming',tafel:'Tafellamp slaapkamer',ster:'Sterrenprojector',strip:'Ledstrip',panelen:'Ledpanelen',planken:'Planken bij pc',mood:'Moodlights',vgroot:'Grote vitrine',vklein:'Kleine vitrine',tv:'Tv',vloer:'Vloerlamp',boom:'Kerstboom',kachel:'Kachel',eettafel:'Keukentafel',radio:'Muziek',brood:'Broodbakmachine',dorp:'Kerstdorp',gang:'Ganglamp',gtafel:'Tafellamp gang',trap:'Trapspots',overloop:'Lamp overloop',kast:'Kast overloop'};
 var aan = {}; for (var k in DEV) aan[k] = DEV[k][1];
 var zon = false;
 // Kerstspullen tonen of verbergen; de keuze blijft bewaard.
@@ -40,23 +40,24 @@ function gloed(k,x,y,rad){return aan[k]?'<circle cx="'+x+'" cy="'+y+'" r="'+rad+
 function ding(k,inhoud,x,y,w,h){return '<g data-k="'+k+'" role="button" aria-label="'+NAMEN[k]+'">'+inhoud+r(x,y,w,h,'transparent',0)+'</g>';}
 
 function huis(){
-  var s='<svg viewBox="0 0 360 690" font-family="Sora,sans-serif"><defs><radialGradient id="g"><stop offset="0" stop-color="#FFE29A" stop-opacity=".95"/><stop offset=".45" stop-color="#FFC45C" stop-opacity=".4"/><stop offset="1" stop-color="#FFC45C" stop-opacity="0"/></radialGradient></defs>';
+  var s='<svg viewBox="0 0 360 846" font-family="Sora,sans-serif"><defs><radialGradient id="g"><stop offset="0" stop-color="#FFE29A" stop-opacity=".95"/><stop offset=".45" stop-color="#FFC45C" stop-opacity=".4"/><stop offset="1" stop-color="#FFC45C" stop-opacity="0"/></radialGradient></defs>';
   // tuin, schoorsteen, dak, zonnepanelen, zon
-  s+=r(0,578,360,22,'#2F4A35',11)+r(62,30,24,52,'#8A4A3A')+p('M2 112L180 8L358 112Z','#A4483A');
+  s+=r(0,734,360,22,'#2F4A35',11)+r(62,30,24,52,'#8A4A3A')+p('M2 112L180 8L358 112Z','#A4483A');
   s+=lijn('M121 46H239M87 66H273M52 86H308','#8C3A2F',2);
   s+='<g transform="translate(196 30) rotate(30)">';
   for(var i=0;i<4;i++) s+=r(i*31,0,28,22,zon?'#4F9BEA':'#243B57',2,'stroke="#C8D6E5"');
-  s+='</g>'; if(zon) s+=c(326,28,15,'#FFD75E');
-  s+=r(10,110,340,470,'#EADFCB',4);
+  s+='</g>'; s+='<g data-zon="1" role="button" aria-label="Zon">'+c(330,34,21,zon?'#7A5E1E':'#2A3A42')+c(330,34,8,zon?'#FFD75E':'#8FB0B6')+lijn('M330 20v4M330 44v4M316 34h4M340 34h4M320 24l3 3M337 41l3 3M340 24l-3 3M323 41l-3 3',zon?'#FFD75E':'#8FB0B6',2)+'</g>';
+  s+=r(10,110,340,626,'#EADFCB',4);
   var kamers=[['Slaapkamer',16,116,224,120,'#6F5F93',['bed','tafel','ster']],
     ['Overloop',246,116,98,120,'#557C8B',['overloop']],
     ['Woonkamer',16,242,328,216,'#B4735A',['strip','panelen','planken','mood','vgroot','vklein','tv','vloer','boom','kachel']],
-    ['Keuken',16,464,210,110,'#76946F',['eettafel','radio','brood','dorp']],
-    ['Gang',232,464,112,110,'#C29D62',['gang','gtafel','trap','kast']]];
+    ['Pchoek',16,464,328,150,'#B4735A',['planken','pc']],
+    ['Keuken',16,620,210,110,'#76946F',['eettafel','radio','brood','dorp']],
+    ['Gang',232,620,112,110,'#C29D62',['gang','gtafel','trap','kast']]];
   kamers.forEach(function(q){ s+=r(q[1],q[2],q[3],q[4],q[5],2)+r(q[1],q[2]+q[4]-12,q[3],12,'#7A5138',0); });
   kamers.forEach(function(q){ // donker als er geen licht is
     if(!q[6].some(function(k){return aan[k];})) s+=r(q[1],q[2],q[3],q[4],'#050D14',2,'opacity=".55"');
-    s+='<text x="'+(q[1]+7)+'" y="'+(q[2]+13)+'" font-size="9" font-weight="700" fill="#fff" opacity=".85">'+q[0]+'</text>';
+    s+='<text x="'+(q[1]+7)+'" y="'+(q[2]+13)+'" font-size="9" font-weight="700" fill="#fff" opacity=".85">'+(q[0]=='Pchoek'?'Woonkamer, bij de pc':q[0])+'</text>';
   });
 
   // slaapkamer
@@ -67,15 +68,15 @@ function huis(){
   s+=ding('ster',r(202,222,28,14,'#2B2F3A',5)+c(216,220,7,kleur('ster','#9FC4FF','#596070')),194,200,44,36);
 
   // overloop
-  s+=gloed('overloop',295,148,50);
-  s+=ding('overloop',lijn('M295 116v14','#2B2F3A',2)+p('M280 130h30a15 13 0 0 1-30 0z',kleur('overloop','#FFE29A','#8A8F98')),270,120,50,44);
+  s+=gloed('overloop',316,150,44);
+  s+=ding('overloop',lijn('M322 116v18','#2B2F3A',2)+p('M307 134h30a15 13 0 0 1-30 0z',kleur('overloop','#FFE29A','#8A8F98')),300,118,44,48);
 
   // woonkamer, bovenste rij
   s+=ding('strip',lijn('M86 252H336',kleur('strip','#C77DFF','#5B4A52'),4)+(aan.strip?lijn('M86 252H336','#C77DFF55',12):''),90,244,246,20);
-  s+=gloed('planken',62,296,46);
+  s+='<g transform="translate(0 244)">'+gloed('planken',62,296,46);
   var pl=''; [288,314].forEach(function(y){ pl+=r(30,y,64,5,'#6B4632',1)+lijn('M32 '+(y+8)+'h60',kleur('planken','#FFE29A','#4A4038'),3);
     [[36,'#E6C35C'],[44,'#5C8FB8'],[52,'#C85C5C'],[74,'#8DBE7A']].forEach(function(b){pl+=r(b[0],y-12,6,12,b[1],1);}); });
-  s+=ding('planken',pl,26,270,72,58);
+  s+=ding('planken',pl,26,270,72,58)+'</g>';
   var hex='',kl=['#FF6B8A','#5EE6A0','#7FD0FF','#FFD97A','#C9A7FF'];
   [[138,290],[156,300],[174,290],[192,300],[156,321]].forEach(function(a,i){ var x=a[0],y=a[1];
     hex+=p('M'+(x-9)+' '+(y-5)+'L'+x+' '+(y-10)+'L'+(x+9)+' '+(y-5)+'V'+(y+5)+'L'+x+' '+(y+10)+'L'+(x-9)+' '+(y+5)+'Z',kleur('panelen',kl[i],'#4A4F58')); });
@@ -95,6 +96,31 @@ function huis(){
   s+=gloed('kachel',318,416,40);
   s+=ding('kachel',r(314,242,8,148,'#3B3F46',1)+r(298,388,40,50,'#2C3037',5)+r(304,397,28,26,'#17191D')+p('M318 420c-8 0-10-7-5-13 1 3 3 4 4 4-1-5 2-8 4-10-1 6 7 9 5 14-1 3-4 5-8 5z',kleur('kachel','#FF8A2A','#4A2E22'))+r(302,438,5,8,'#2C3037',1)+r(329,438,5,8,'#2C3037',1),292,382,50,64);
 
+  // pc op een bureau
+  s+=gloed('pc',150,556,46);
+  s+=ding('pc',r(108,570,92,6,'#6B4632',1)+lijn('M114 576v26M194 576v26','#5A3A28',4)+r(116,532,54,32,'#15171C')+r(119,535,48,26,kleur('pc','#7FD0FF','#232830'),1)+r(139,564,8,6,'#15171C',1)+r(178,534,20,36,'#22252B')+c(188,542,3,kleur('pc','#C77DFF','#555B66'))+c(188,555,5,kleur('pc','#5EE6A0','#444A55')),106,526,98,78);
+  // rek met de servers, nagetekend van de foto
+  s+=lijn('M222 494V602M334 494V602','#15171C',4);
+  [494,524,558,592].forEach(function(y){ s+=r(214,y,128,5,'#C9A06A',1); });
+  s+=r(230,470,20,24,'#15171C',1)+r(233,473,14,18,'#7FD0FF',1)+r(266,480,8,14,'#2B2F3A',2)+c(270,477,4,'#D9A58A')+r(284,482,9,12,'#C85C5C',2)+c(288,479,4,'#D9A58A')+r(304,474,18,20,'#E0A84A',7)+c(313,473,6,'#E0A84A');
+  // lampjes
+  function led(x,y,k){ return c(x,y,2.6,aan[k]?'#5EE6A0':'#FF5A4A'); }
+  function naam(x,y,t){ return '<text x="'+x+'" y="'+y+'" font-size="8" font-weight="700" text-anchor="middle" fill="#fff">'+t+'</text>'; }
+  // onder het bovenste plankje: doorzichtige Pi (pi2) en zwarte Pi (watcher)
+  s+=ding('pi2',r(232,499,30,13,'#C9D6E0',2,'opacity=".8"')+led(238,505,'pi2')+naam(247,521,'pi2'),228,498,40,26);
+  s+=ding('watcher',r(290,499,32,13,'#15171C',2)+led(296,505,'watcher')+naam(306,521,'watcher'),284,498,44,26);
+  // links van de switch: twee harde schijven op elkaar
+  s+=r(226,538,40,10,'#22252B',2)+r(226,549,40,10,'#15171C',2)+c(246,540,1.8,'#5BC8FF')+c(261,554,1.4,'#5BC8FF');
+  // de switch
+  s+=r(276,545,52,13,'#22252B',2)+c(282,551,1.8,'#5EE6A0')+lijn('M292 556q4 9 8 0M304 556q4 9 8 0','#E6C35C',1.5);
+  // server1 (ThinkCentre, pve1) met haven erop, en server2 (pve2)
+  s+=ding('server1',r(220,577,62,15,'#22252B',2)+lijn('M224 582h36','#3A3F48',2)+led(274,585,'server1')+naam(251,606,'server1'),218,574,66,34);
+  s+=ding('haven',r(232,564,38,12,'#1D4650',3)+led(238,570,'haven')+naam(256,573,'haven'),228,560,46,16);
+  s+=ding('server2',r(290,570,40,22,'#2C3037',3)+r(294,579,9,9,'#2C6FB0',1)+led(322,583,'server2')+naam(310,606,'server2'),286,566,48,42);
+  // onderin: alleen de stekkerdoos
+  s+=r(268,601,26,8,'#E8E2D8',3)+c(274,605,1.6,'#555B66')+c(281,605,1.6,'#555B66')+c(288,605,1.6,'#FF5A4A');
+
+  s+='<g transform="translate(0 156)">';
   // keuken
   s+=gloed('eettafel',70,510,54);
   var e=lijn('M70 464V482M36 483H104','#2B2F3A',2); [38,54,70,86,102].forEach(function(x){ e+=p('M'+(x-6)+' 493q1-9 6-9t6 9z',kleur('eettafel','#FFD97A','#8A8F98')); });
@@ -120,6 +146,7 @@ function huis(){
       g+=r(x,507,13,11,a[1],1)+p('M'+(x-2)+' 508l8.5-9 8.5 9z','#F4F6F8')+r(x+4,510,5,5,kleur('kast','#FFE29A','#3A3F48'),0); });
     s+=ding('kast',g,234,496,56,28);
   }
+  s+='</g>';
   // knop: kerst tonen of verbergen
   s+='<g data-kerst="1" role="button" aria-label="Kerst tonen">'+c(30,34,21,kerst?'#2E6B45':'#2A3A42')+
     p('M30 21l8 12h-4l8 11h-24l8-11h-4z',kerst?'#F4F6F8':'#8FB0B6')+r(28,44,4,5,kerst?'#F4F6F8':'#8FB0B6',1)+'</g>';
@@ -135,7 +162,8 @@ function kabel(d,k,loopt,terug){
 function stroom(){
   var huisW=watts(), zonW=zon?1400:0, net=huisW-zonW, o='';
   // zon: van de panelen langs de muur naar de meter
-  o+=kabel('M308 92L354 118V614H196',"#FFD75E",zon,false);
+  o+=kabel('M308 92L354 118V770H196',"#FFD75E",zon,false);
+  o+='<g transform="translate(0 156)">';
   // net: tussen de mast en de meter
   o+=kabel('M44 614H164',net<0?'#5EE6A0':'#FF9F4A',true,net<0);
   o+=lijn('M180 598V580','#2A4650',3)+'<path d="M180 598V580" class="loop" stroke="'+(net<0?'#FFD75E':'#FF9F4A')+'"/>';
@@ -151,19 +179,14 @@ function stroom(){
   o+=lijn(g,'#2A4650',3)+lijn('M276 598V580','#2A4650',3);
   o+='<path d="'+g+'" class="loop" stroke="#5BC8FF" style="animation-duration:1.8s"/><path d="M276 598V580" class="loop" stroke="#5BC8FF" style="animation-duration:1.8s"/>';
   o+=r(260,598,32,32,'#E8E2D8',6)+p('M276 602c6 8 9 12 9 17a9 9 0 0 1-18 0c0-4 3-6 4-9 2 3 3 4 4 4 2-3 1-7 1-12z','#2C8FD0');
-  o+='<text x="48" y="686" font-size="11" font-weight="700" fill="#5BC8FF">gas vandaag 3,2 m³</text>';
+  o+='<text x="48" y="686" font-size="11" font-weight="700" fill="#5BC8FF">gas vandaag 3,2 m³</text></g>';
   return o;
 }
 function teken(){
-  var watt=180; for(var k in DEV) if(aan[k] && (kerst || ['boom','dorp','kast'].indexOf(k)<0)) watt+=DEV[k][0];
-  var net=watt-(zon?1400:0);
-  document.getElementById('alles').innerHTML=huis()+
-    '<div id="stroom"><div><div style="font-size:11px;color:#8FB0B6">Proef, verzonnen<br>'+(net<0?'je levert terug':'uit het net')+'</div>'+
-    '<div style="font-size:26px;font-weight:700;color:'+(net<0?'#5EE6A0':'#FFB86B')+'">'+Math.abs(net)+' W</div></div>'+
-    '<button id="zon">'+(zon?'☀ Zon schijnt':'☁ Geen zon')+'</button></div>';
+  document.getElementById('alles').innerHTML=huis();
 }
 document.addEventListener('click',function(ev){
-  if(ev.target.closest('#zon')){ zon=!zon; teken(); return; }
+  if(ev.target.closest('[data-zon]')){ zon=!zon; teken(); return; }
   if(ev.target.closest('[data-kerst]')){ kerst=!kerst; try { localStorage.setItem('kerst', kerst?'aan':'uit'); } catch (e) {} teken(); return; }
   var g=ev.target.closest('[data-k]'); if(g){ var k=g.getAttribute('data-k'); aan[k]=!aan[k]; teken(); }
 });
