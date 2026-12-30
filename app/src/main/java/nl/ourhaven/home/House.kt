@@ -2,6 +2,7 @@ package nl.ourhaven.home
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
@@ -22,7 +23,7 @@ import java.util.concurrent.Executors
 /** Verbindt de tekening van het huis met Home Assistant en Uptime Kuma. */
 class House(private val activity: Activity, private val view: WebView) {
 
-    private class Entity(val id: String, val name: String, val state: String) {
+    private class Entity(val id: String, val name: String, val state: String, val attributes: JSONObject?) {
         val available get() = state != "unavailable" && state != "unknown"
         val on get() = available && state != "off" && state != "standby"
     }
@@ -104,12 +105,18 @@ class House(private val activity: Activity, private val view: WebView) {
                     found = (0 until states.length()).associate { i ->
                         val o = states.getJSONObject(i)
                         val id = o.getString("entity_id")
-                        val name = o.optJSONObject("attributes")?.optString("friendly_name").orEmpty()
-                        id to Entity(id, name.ifEmpty { id }, o.getString("state"))
+                        val attributes = o.optJSONObject("attributes")
+                        val name = attributes?.optString("friendly_name").orEmpty()
+                        id to Entity(id, name.ifEmpty { id }, o.getString("state"), attributes)
                     }
                     data.put("bereikbaar", true)
                     found[POWER]?.state?.toDoubleOrNull()?.let { data.put("net", Math.round(it)) }
                     gasToday(token, found[GAS])?.let { data.put("gas", it) }
+                    // Zonnestand voor dag en nacht, en het weerbericht.
+                    number(found["sun.sun"], "elevation")?.let { data.put("hoogte", it) }
+                    val weather = found["weather.thuis"] ?: found.values.firstOrNull { it.id.startsWith("weather.") }
+                    if (weather != null && weather.available) data.put("weer", weather.state)
+                    number(weather, "temperature")?.let { data.put("temp", it) }
                 } catch (e: Exception) {
                     data.put("bereikbaar", false)
                 }
@@ -126,6 +133,16 @@ class House(private val activity: Activity, private val view: WebView) {
                 push(data.toString())
             }
         }
+    }
+
+    private fun number(entity: Entity?, attribute: String): Double? =
+        entity?.attributes?.optDouble(attribute)?.takeUnless { it.isNaN() }
+
+    /** Dezelfde pagina als de tegel Voordeur: live kijken en de opnames. */
+    private fun door() {
+        val tile = TileStore.load(activity).firstOrNull { it.logo == "door" }
+        val url = tile?.url ?: "https://opnames.ourhaven.nl"
+        activity.startActivity(Intent(activity, DoorActivity::class.java).putExtra("url", url))
     }
 
     private fun push(json: String) {
@@ -287,6 +304,9 @@ class House(private val activity: Activity, private val view: WebView) {
 
         @JavascriptInterface
         fun kies(thing: String) = handler.post { couple(thing) }.let { }
+
+        @JavascriptInterface
+        fun deur() = handler.post { door() }.let { }
 
         @JavascriptInterface
         fun info(text: String) = handler.post { toast(text) }.let { }

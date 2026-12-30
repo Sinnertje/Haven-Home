@@ -10,6 +10,13 @@ svg{display:block;width:100%;flex:1;min-height:0}
 .loop{fill:none;stroke-width:7;stroke-linecap:round;stroke-dasharray:0.1 18;animation:loop 1s linear infinite}
 .terug{animation-direction:reverse}
 @keyframes loop{to{stroke-dashoffset:-18.1}}
+body{min-height:100vh}
+.regen{animation:regen 1.1s linear infinite}
+@keyframes regen{from{transform:translateY(-20px)}to{transform:translateY(560px)}}
+.sneeuw{animation:sneeuw 7s linear infinite}
+@keyframes sneeuw{from{transform:translate(0,-10px)}50%{transform:translate(8px,270px)}to{transform:translate(-4px,570px)}}
+.flits{animation:flits 3s linear infinite}
+@keyframes flits{0%,80%,88%{opacity:0}82%,90%,94%{opacity:1}100%{opacity:0}}
 #stroom{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#112933;border-radius:22px;padding:12px 16px;margin-top:8px}
 #zon{flex:none;white-space:nowrap;font:12px Sora,sans-serif;color:#EAF6F6;border:0;height:40px;border-radius:20px;padding:0 14px;background:#1D4650}
 </style></head><body>
@@ -42,8 +49,46 @@ function kleur(k,a,b){return aan[k]?a:b;}
 function gloed(k,x,y,rad){return aan[k]?'<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="url(#g)" style="pointer-events:none"/>':'';}
 function ding(k,inhoud,x,y,w,h){return '<g data-k="'+k+'" role="button" aria-label="'+NAMEN[k]+'">'+inhoud+r(x,y,w,h,'transparent',0)+'</g>';}
 
+// Dag, schemering of nacht: uit Home Assistant, anders op de klok.
+function dagdeel(){
+  if(gekoppeld() && typeof echt.hoogte==='number') return echt.hoogte>6?'dag':(echt.hoogte>-6?'schemer':'nacht');
+  var u=new Date().getHours(); return (u>=9&&u<16)?'dag':((u===8||u===16)?'schemer':'nacht');
+}
+var LUCHT={dag:['#2F6E9E','#79B6DC'], schemer:['#24305E','#B9646A'], nacht:['#040A18','#132444']};
+var WEER={'clear-night':'helder',sunny:'zonnig',partlycloudy:'half bewolkt',cloudy:'bewolkt',fog:'mist',rainy:'regen',pouring:'zware regen',
+  lightning:'onweer','lightning-rainy':'onweer',snowy:'sneeuw','snowy-rainy':'natte sneeuw',hail:'hagel',windy:'winderig','windy-variant':'winderig',exceptional:'let op'};
+// De lucht vult het hele scherm en loopt onderaan over in donker, zodat de tekst leesbaar blijft.
+function kleurLucht(){
+  var k=LUCHT[dagdeel()], grijs=gekoppeld()&&/cloudy|rain|pour|snow|fog|lightning|hail/.test(echt.weer||'')&&echt.weer!=='partlycloudy';
+  if(grijs && dagdeel()==='dag') k=['#45606F','#8499A5'];
+  document.body.style.background='linear-gradient(180deg,'+k[0]+' 0%,'+k[1]+' 62%,#08161C 80%)';
+}
+function wolk(x,y,m,f){ return '<g transform="translate('+x+' '+y+') scale('+m+')" opacity=".92">'+c(0,0,11,f)+c(14,-6,14,f)+c(30,0,11,f)+r(-2,0,34,11,f,5)+'</g>'; }
+function lucht(){
+  var d=dagdeel(), w=gekoppeld()?(echt.weer||''):'', o='<g style="pointer-events:none">';
+  if(d==='nacht'){
+    if(!w||w==='clear-night'||w==='sunny'||w==='partlycloudy')
+      [[14,78],[46,120],[104,22],[132,52],[74,14],[252,16],[288,50],[348,66],[232,42],[30,96]].forEach(function(a,i){ o+=c(a[0],a[1],i%3?1.3:2,'#E8F1FF'); });
+    o+=c(292,26,13,'#F2EBC9')+c(298,21,12,LUCHT.nacht[0]);
+  } else if(!w||w==='sunny'||w==='partlycloudy'||w.indexOf('windy')===0){
+    o+=c(292,28,14,d==='dag'?'#FFD75E':'#FF9F5A');
+  }
+  var nat=/rain|pour|hail/.test(w), sneeuw=/snow/.test(w), grijs=nat||sneeuw||/cloudy|lightning/.test(w);
+  if(grijs){ var f=nat||/lightning/.test(w)?'#8796A3':'#D5DEE5';
+    o+=wolk(70,30,1,f)+wolk(262,34,1.15,f); if(w!=='partlycloudy') o+=wolk(10,68,.8,f)+wolk(318,78,.8,f)+wolk(160,6,.7,f); }
+  if(/lightning/.test(w)) o+=p('M300 46l-12 24h9l-6 20 20-28h-10l7-16z','#FFE45C','class="flits"');
+  if(nat) for(var i=0;i<80;i++){ var x=(i*47)%356+2; o+=lijn('M'+x+' 0l-5 15','#CBE6FF',2).replace('/>',' class="regen" style="animation-delay:-'+((i*0.137)%1.1).toFixed(2)+'s;animation-duration:'+(w==='pouring'?'.7s':'1.1s')+'"/>'); }
+  if(sneeuw) for(var j=0;j<40;j++){ var sx=(j*53)%354+3; o+='<circle class="sneeuw" cx="'+sx+'" cy="0" r="'+(j%3?1.8:2.6)+'" fill="#fff" style="animation-delay:-'+((j*0.61)%7).toFixed(2)+'s"/>'; }
+  if(w==='fog') [40,70,104].forEach(function(y,i){ o+=r(i*12,y,330,9,'#DDE6EA',4,'opacity=".35"'); });
+  if(gekoppeld() && (w || echt.temp!=null)){
+    var tekst=(echt.temp!=null?Math.round(echt.temp)+'°':'');
+    o+='<g font-weight="700" fill="#fff" style="paint-order:stroke" stroke="#08161C" stroke-opacity=".45" stroke-width="3"><text x="10" y="30" font-size="24">'+tekst+'</text><text x="11" y="45" font-size="10">'+(WEER[w]||'')+'</text></g>';
+  }
+  return o+'</g>';
+}
 function huis(){
   var s='<svg viewBox="0 0 360 846" font-family="Sora,sans-serif"><defs><radialGradient id="g"><stop offset="0" stop-color="#FFE29A" stop-opacity=".95"/><stop offset=".45" stop-color="#FFC45C" stop-opacity=".4"/><stop offset="1" stop-color="#FFC45C" stop-opacity="0"/></radialGradient></defs>';
+  s+=lucht();
   // tuin, schoorsteen, dak, zonnepanelen, zon
   s+=r(0,734,360,22,'#2F4A35',11)+r(62,30,24,52,'#8A4A3A')+p('M2 112L180 8L358 112Z','#A4483A');
   s+=lijn('M121 46H239M87 66H273M52 86H308','#8C3A2F',2);
@@ -137,17 +182,19 @@ function huis(){
   if(kerst) s+=ding('dorp',d,156,464,64,30);
 
   // gang
-  s+=gloed('gang',298,492,42)+gloed('gtafel',251,536,30);
-  s+=ding('gang',lijn('M298 464v12','#2B2F3A',2)+p('M285 476h26a13 11 0 0 1-26 0z',kleur('gang','#FFE29A','#8A8F98')),280,466,36,30);
-  s+=ding('gtafel',r(240,548,22,4,'#6B4632',1)+lijn('M244 552v20M258 552v20','#6B4632',3)+lijn('M251 548v-10','#D9C7A3',2)+p('M243 539l3-12h10l3 12z',kleur('gtafel','#FFE29A','#B8A98C')),236,520,30,52);
-  var t=p('M270 574h10v-12h11v-12h11v-12h11v-12h11v-12h11v-12h9v72z','#8A5A3A');
-  [[281,562],[303,538],[325,514]].forEach(function(a){ t+=lijn('M'+a[0]+' '+a[1]+'h9',kleur('trap','#FFF0B8','#5A3A28'),4); });
-  s+=ding('trap',t,270,500,74,74);
+  s+=gloed('gang',324,492,36)+gloed('gtafel',281,536,28);
+  s+='<g transform="translate(26 0)">'+ding('gang',lijn('M298 464v12','#2B2F3A',2)+p('M285 476h26a13 11 0 0 1-26 0z',kleur('gang','#FFE29A','#8A8F98')),280,466,36,30)+'</g>';
+  // voordeur met bel: tik voor de opnames en live kijken
+  s+='<g data-deur="1" role="button" aria-label="Voordeur">'+r(236,508,32,66,'#EADFCB',3)+r(239,511,26,63,'#2E5E6E',2)+r(244,516,16,14,'#BFE3F0',2)+lijn('M252 516v14M244 523h16','#2E5E6E',1.5)+r(244,537,16,30,'none',2,'stroke="#4A8496" stroke-width="1.5"')+c(261,545,2.2,'#FFD75E')+c(272,532,3.4,'#D9D4CA')+c(272,532,1.4,'#C8790A')+r(232,500,46,74,'transparent',0)+'</g>';
+  s+='<g transform="translate(30 0)">'+ding('gtafel',r(240,548,22,4,'#6B4632',1)+lijn('M244 552v20M258 552v20','#6B4632',3)+lijn('M251 548v-10','#D9C7A3',2)+p('M243 539l3-12h10l3 12z',kleur('gtafel','#FFE29A','#B8A98C')),236,520,30,52)+'</g>';
+  var t=p('M296 574h8v-12h8v-12h8v-12h8v-12h8v-12h8v60z','#8A5A3A');
+  [[305,562],[321,538],[337,514]].forEach(function(a){ t+=lijn('M'+a[0]+' '+a[1]+'h6',kleur('trap','#FFF0B8','#5A3A28'),4); });
+  s+=ding('trap',t,296,500,48,74);
   // kast overloop: nu een kerstdorpje in de gang
   if(kerst){
     var g=r(236,518,52,4,'#6B4632',1); [[239,'#C85C5C'],[255,'#5C8FB8'],[271,'#E8E2D8']].forEach(function(a){ var x=a[0];
       g+=r(x,507,13,11,a[1],1)+p('M'+(x-2)+' 508l8.5-9 8.5 9z','#F4F6F8')+r(x+4,510,5,5,kleur('kast','#FFE29A','#3A3F48'),0); });
-    s+=ding('kast',g,234,496,56,28);
+    s+='<g transform="translate(26 -15)">'+ding('kast',g,234,496,56,28)+'</g>';
   }
   s+='</g>';
   s+=stroom();
@@ -183,6 +230,7 @@ function stroom(){
   return o;
 }
 function teken(){
+  kleurLucht();
   document.getElementById('alles').innerHTML=huis();
 }
 // Vanuit het menu in de app: kerstspullen tonen of verbergen (blijft bewaard).
@@ -213,6 +261,7 @@ function info(t){ if(window.App) window.App.info(t); }
 document.addEventListener('click',function(ev){
   if(lang){ lang=false; return; }
   if(ev.target.closest('[data-zon]')){ zon=!zon; teken(); return; }
+  if(ev.target.closest('[data-deur]')){ if(window.App) window.App.deur(); return; }
   var k=ding_(ev); if(!k) return;
   // Servers en pc zijn alleen om te kijken: tikken schakelt nooit iets.
   if(SERVER[k]){ info(k+': '+{aan:'aan',uit:'niet bereikbaar',onbekend:'status onbekend'}[servers[k]]); return; }
@@ -221,5 +270,7 @@ document.addEventListener('click',function(ev){
   aan[k]=!aan[k]; teken();
 });
 teken();
+// Zonder koppeling verandert de lucht mee met de klok.
+var deel=dagdeel(); setInterval(function(){ if(dagdeel()!==deel){ deel=dagdeel(); teken(); } },60000);
 if(window.App) window.App.klaar();
 </script></body></html>
