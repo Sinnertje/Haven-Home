@@ -1,0 +1,52 @@
+name: Build Android
+
+# Start alleen met de hand: tabblad Actions > Build Android > Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease --stacktrace -PbuildNumber=${{ github.run_number }}
+
+      - name: Hernoem APK
+        run: cp app/build/outputs/apk/release/app-release.apk HavenHome.apk
+
+      - name: Release maken
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Haven Home build ${{ github.run_number }}
+          files: HavenHome.apk
+          body_path: release-notes.txt
+
+      - name: Pushover melding
+        if: always()
+        shell: bash
+        env:
+          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
+          STATUS: ${{ job.status }}
+        run: |
+          if [ "$STATUS" = "success" ]; then TITLE="Build klaar"; else TITLE="Build mislukt"; fi
+          curl -s \
+            --form-string "token=$PUSHOVER_TOKEN" \
+            --form-string "user=$PUSHOVER_USER" \
+            --form-string "title=$TITLE" \
+            --form-string "message=${{ github.repository }} (build ${{ github.run_number }}): $STATUS" \
+            https://api.pushover.net/1/messages.json || true
