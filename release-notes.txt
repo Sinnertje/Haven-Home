@@ -1,2 +1,2 @@
-Nettere speler met kleine knoppen
-Seconden bij de tijd in de lijst met opnames
+Opnames per dag kiezen, met kalender
+Laatste opname groot, de rest klein met de tijd erop
