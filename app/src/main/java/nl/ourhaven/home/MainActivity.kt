@@ -236,7 +236,7 @@ class MainActivity : Activity() {
                 imageTintList = ColorStateList.valueOf(color)
             }
             item.addView(icon, LinearLayout.LayoutParams(dp(22), dp(22)))
-            item.addView(label(tab.title, 12f, color, regular))
+            item.addView(label(tab.title, 12f, color, regular), LinearLayout.LayoutParams(WRAP, WRAP))
             bar.addView(item, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (index > 0) leftMargin = dp(4) })
         }
         return bar

@@ -1,3 +1,1 @@
-Eerste versie: tabbladen Huis, Server en Bestanden
-Tegels zelf toevoegen, aanpassen en verplaatsen
-Bijwerken vanuit de app
+Namen onderaan staan nu netjes onder de pictogrammen
