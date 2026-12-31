@@ -498,8 +498,8 @@ document.addEventListener('click',function(ev){
 window.widgetSvg=function(data,breed,hoog){
   zet(data); zicht={z:1,x:0,y:0};
   var houder=document.createElement('div'); houder.innerHTML=huis();
-  var svg=houder.querySelector('svg'), v=breed/hoog, // Onderin extra ruimte: sommige startschermen knippen een randje van de widget af.
-  var h=900, vb=v>360/h?[-(h*v-360)/2,0,h*v,h]:[0,-(360/v-h)/2,360,360/v];
+  // Onderin extra ruimte (900 in plaats van 846): sommige startschermen knippen een randje van de widget af.
+  var svg=houder.querySelector('svg'), v=breed/hoog, h=900, vb=v>360/h?[-(h*v-360)/2,0,h*v,h]:[0,-(360/v-h)/2,360,360/v];
   svg.setAttribute('viewBox',vb.join(' '));
   var k=LUCHT[dagdeel()];
   svg.insertAdjacentHTML('afterbegin','<defs><linearGradient id="hemel" gradientUnits="userSpaceOnUse" x1="0" y1="'+vb[1]+'" x2="0" y2="'+(vb[1]+vb[3])+'"><stop offset="0" stop-color="'+k[0]+'"/><stop offset=".62" stop-color="'+k[1]+'"/><stop offset=".84" stop-color="#08161C"/></linearGradient></defs>'+r(vb[0],vb[1],vb[2],vb[3],'url(#hemel)',0));
