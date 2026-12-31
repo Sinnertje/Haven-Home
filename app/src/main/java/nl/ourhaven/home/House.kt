@@ -27,48 +27,17 @@ import java.util.concurrent.Executors
 /** Verbindt de tekening van het huis met Home Assistant en Uptime Kuma. */
 class House(private val activity: Activity, private val view: WebView) {
 
-    private class Entity(val id: String, val name: String, val state: String, val attributes: JSONObject?) {
-        val available get() = state != "unavailable" && state != "unknown"
-        val on get() = available && state != "off" && state != "standby"
-    }
-
     private val link = Koppeling(activity)
     private val afval = Afval(activity)
-    private var afvalGeprobeerd = 0L
+    private val stand = Stand(activity)
     val verjaardagen = Verjaardagen(activity) { refresh() }
     private val handler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private val charts = Executors.newSingleThreadExecutor()
-    @Volatile private var weatherId = "weather.thuis"
     private var running = false
     private var busy = false
-    private var entities = mapOf<String, Entity>()
+    private var entities = mapOf<String, Stand.Entity>()
     private var last: String? = null
-
-    /** Vaste namen uit zijn dashboard; de rest wordt op naam gezocht of zelf gekozen. */
-    private val known = mapOf(
-        "tafel" to "light.slaapkamer_lsc_smart_table_lamp_flat_top",
-        "bed" to "switch.slaapkamer_bedverwarming",
-        "ster" to "switch.smart_star_projector_master",
-        "planken" to "switch.planken_bij_pc",
-        "vgroot" to "switch.vitrine_kast_groot",
-        "vklein" to "light.kleine_vitrine",
-        "tv" to "media_player.woonkamer_samsung_q70_series",
-        "radio" to "media_player.onkyo_tx_nr656_e70128",
-        "boom" to "light.grote_kerstboom",
-        "kachel" to "climate.kachel",
-        "eettafel" to "light.keuken_keukentafel",
-        "brood" to "switch.broodbak_machine",
-        "dorp" to "switch.kerst_zooi_keuken",
-        "gang" to "light.gang_ceiling_lamp",
-        "trap" to "light.gang_trap",
-        "kast" to "switch.overloop"
-    )
-    private val search = mapOf(
-        "strip" to "strip", "panelen" to "panel", "mood" to "mood", "vloer" to "vloer",
-        "gtafel" to "smart table lamp", "overloop" to "overloop"
-    )
-    private val things = known.keys + search.keys
 
     private val poll = object : Runnable {
         override fun run() {
@@ -89,75 +58,20 @@ class House(private val activity: Activity, private val view: WebView) {
         handler.removeCallbacks(poll)
     }
 
-    private fun entityFor(thing: String): String? {
-        link.chosen(thing)?.let { return it }
-        known[thing]?.let { return it }
-        val word = search[thing] ?: return null
-        val used = known.values.toSet()
-        return entities.values.sortedBy { it.id }.firstOrNull {
-            (it.id.startsWith("light.") || it.id.startsWith("switch.")) && it.id !in used &&
-                it.name.lowercase().contains(word)
-        }?.id
-    }
-
     private fun refresh() {
         if (busy) return
         busy = true
         worker.execute {
-            val data = JSONObject().put("servers", Kuma.status())
-            // Ophaaldagen: twee keer per dag verversen, bij een fout pas na een uur opnieuw.
-            if (afval.verouderd() && System.currentTimeMillis() - afvalGeprobeerd > 60 * 60 * 1000L) {
-                afvalGeprobeerd = System.currentTimeMillis()
-                try {
-                    afval.haal(afval.code, afval.postcode, afval.number, afval.letter)
-                } catch (e: Exception) {
-                    // Zonder internet blijft de bewaarde lijst gewoon staan.
-                }
-            }
-            data.put("afval", afval.komend())
-            data.put("jarig", verjaardagen.alle())
-            val token = link.token
-            data.put("gekoppeld", token != null)
-            var found = mapOf<String, Entity>()
-            if (token != null) {
-                try {
-                    val states = JSONArray(Web.text("${link.address}/api/states", token))
-                    found = (0 until states.length()).associate { i ->
-                        val o = states.getJSONObject(i)
-                        val id = o.getString("entity_id")
-                        val attributes = o.optJSONObject("attributes")
-                        val name = attributes?.optString("friendly_name").orEmpty()
-                        id to Entity(id, name.ifEmpty { id }, o.getString("state"), attributes)
-                    }
-                    data.put("bereikbaar", true)
-                    found[POWER]?.state?.toDoubleOrNull()?.let { data.put("net", Math.round(it)) }
-                    gasToday(token, found[GAS])?.let { data.put("gas", it) }
-                    // Zonnestand voor dag en nacht, en het weerbericht.
-                    number(found["sun.sun"], "elevation")?.let { data.put("hoogte", it) }
-                    val weather = found["weather.thuis"] ?: found.values.firstOrNull { it.id.startsWith("weather.") }
-                    weather?.let { weatherId = it.id }
-                    if (weather != null && weather.available) data.put("weer", weather.state)
-                    number(weather, "temperature")?.let { data.put("temp", it) }
-                } catch (e: Exception) {
-                    data.put("bereikbaar", false)
-                }
-            }
+            val result = stand.haal()
             handler.post {
                 busy = false
-                entities = found
-                val dev = JSONObject()
-                for (thing in things) {
-                    val entity = entityFor(thing)?.let { entities[it] }
-                    if (entity != null) dev.put(thing, entity.on)
-                }
-                data.put("aan", dev)
-                push(data.toString())
+                entities = result.entities
+                push(result.data.toString())
             }
         }
     }
 
-    private fun number(entity: Entity?, attribute: String): Double? =
-        entity?.attributes?.optDouble(attribute)?.takeUnless { it.isNaN() }
+    private fun entityFor(thing: String): String? = stand.entityFor(thing, entities)
 
     /** Dezelfde pagina als de tegel Voordeur: live kijken en de opnames. */
     private fun door() {
@@ -169,28 +83,6 @@ class House(private val activity: Activity, private val view: WebView) {
     private fun push(json: String) {
         last = json
         view.evaluateJavascript("window.zet && zet($json)", null)
-    }
-
-    /** Gas sinds middernacht: stand nu min de eerste stand van vandaag. */
-    private fun gasToday(token: String, now: Entity?): String? {
-        val current = now?.state?.toDoubleOrNull() ?: return null
-        return try {
-            val midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toOffsetDateTime()
-                .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-            val history = JSONArray(
-                Web.text(
-                    "${link.address}/api/history/period/${URLEncoder.encode(midnight, "UTF-8")}" +
-                        "?filter_entity_id=$GAS&minimal_response&no_attributes",
-                    token
-                )
-            ).getJSONArray(0)
-            val first = (0 until history.length()).firstNotNullOfOrNull {
-                history.getJSONObject(it).optString("state").toDoubleOrNull()
-            } ?: return null
-            String.format(Locale("nl", "NL"), "%.1f", current - first)
-        } catch (e: Exception) {
-            null
-        }
     }
 
     private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
@@ -237,7 +129,7 @@ class House(private val activity: Activity, private val view: WebView) {
     }
 
     private fun couple(thing: String) {
-        if (link.token == null || thing !in things) return
+        if (link.token == null || thing !in stand.things) return
         val options = entities.values
             .filter { e -> DOMAINS.any { e.id.startsWith(it) } }
             .sortedBy { it.name.lowercase() }
@@ -487,7 +379,7 @@ class House(private val activity: Activity, private val view: WebView) {
             toast("Koppel eerst Home Assistant")
             return
         }
-        val entity = weatherId
+        val entity = stand.weatherId
         charts.execute {
             val answer = JSONObject()
             try {

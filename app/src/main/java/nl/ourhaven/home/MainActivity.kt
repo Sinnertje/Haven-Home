@@ -80,8 +80,19 @@ class MainActivity : Activity() {
         if (hasFocus) verbergBovenbalk()
     }
 
+    // Via de widget: altijd naar het huis.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("huis", false)) {
+            current = TabStore.HOUSE
+            render()
+        }
+    }
+
     override fun onPause() {
         resumed = false
+        // De widget meteen bijwerken als je de app verlaat.
+        WidgetJob.now(this)
         link.stop()
         super.onPause()
     }

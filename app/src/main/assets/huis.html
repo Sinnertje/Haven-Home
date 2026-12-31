@@ -494,6 +494,23 @@ document.addEventListener('click',function(ev){
   if(gekoppeld()){ window.App.schakel(k); return; }
   aan[k]=!aan[k]; teken();
 });
+// Stilstaande tekening voor de widget op het startscherm, in de maat van de widget.
+window.widgetSvg=function(data,breed,hoog){
+  zet(data); zicht={z:1,x:0,y:0};
+  var houder=document.createElement('div'); houder.innerHTML=huis();
+  var svg=houder.querySelector('svg'), v=breed/hoog, vb=v>360/846?[-(846*v-360)/2,0,846*v,846]:[0,-(360/v-846)/2,360,360/v];
+  svg.setAttribute('viewBox',vb.join(' '));
+  var k=LUCHT[dagdeel()];
+  svg.insertAdjacentHTML('afterbegin','<defs><linearGradient id="hemel" gradientUnits="userSpaceOnUse" x1="0" y1="'+vb[1]+'" x2="0" y2="'+(vb[1]+vb[3])+'"><stop offset="0" stop-color="'+k[0]+'"/><stop offset=".62" stop-color="'+k[1]+'"/><stop offset=".84" stop-color="#08161C"/></linearGradient></defs>'+r(vb[0],vb[1],vb[2],vb[3],'url(#hemel)',0));
+  // Bewegende regen en sneeuw en de onzichtbare tikvlakken weglaten; stippellijnen zelf opmaken.
+  svg.querySelectorAll('.regen,.sneeuw,[fill="transparent"],[data-zon]').forEach(function(e){ e.remove(); });
+  svg.querySelectorAll('.loop').forEach(function(e){ e.setAttribute('fill','none'); e.setAttribute('stroke-width','7'); e.setAttribute('stroke-linecap','round'); e.setAttribute('stroke-dasharray','0.1 18'); e.removeAttribute('class'); });
+  if(gekoppeld() && echt.temp!=null){
+    var t=Math.round(echt.temp)+'\u00B0';
+    svg.insertAdjacentHTML('beforeend','<text x="11" y="35" font-size="28" font-weight="700" fill="#08161C">'+t+'</text><text x="10" y="34" font-size="28" font-weight="700" fill="#fff">'+t+'</text>');
+  }
+  return new XMLSerializer().serializeToString(svg);
+};
 teken();
 // Zonder koppeling verandert de lucht mee met de klok.
 var deel=dagdeel(); setInterval(function(){ if(dagdeel()!==deel){ deel=dagdeel(); teken(); } },60000);
