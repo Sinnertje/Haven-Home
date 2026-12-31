@@ -17,6 +17,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZonedDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -33,8 +35,11 @@ class House(private val activity: Activity, private val view: WebView) {
     private val link = Koppeling(activity)
     private val afval = Afval(activity)
     private var afvalGeprobeerd = 0L
+    val verjaardagen = Verjaardagen(activity) { refresh() }
     private val handler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
+    private val charts = Executors.newSingleThreadExecutor()
+    @Volatile private var weatherId = "weather.thuis"
     private var running = false
     private var busy = false
     private var entities = mapOf<String, Entity>()
@@ -110,6 +115,7 @@ class House(private val activity: Activity, private val view: WebView) {
                 }
             }
             data.put("afval", afval.komend())
+            data.put("jarig", verjaardagen.alle())
             val token = link.token
             data.put("gekoppeld", token != null)
             var found = mapOf<String, Entity>()
@@ -129,6 +135,7 @@ class House(private val activity: Activity, private val view: WebView) {
                     // Zonnestand voor dag en nacht, en het weerbericht.
                     number(found["sun.sun"], "elevation")?.let { data.put("hoogte", it) }
                     val weather = found["weather.thuis"] ?: found.values.firstOrNull { it.id.startsWith("weather.") }
+                    weather?.let { weatherId = it.id }
                     if (weather != null && weather.available) data.put("weer", weather.state)
                     number(weather, "temperature")?.let { data.put("temp", it) }
                 } catch (e: Exception) {
@@ -400,6 +407,107 @@ class House(private val activity: Activity, private val view: WebView) {
         }
     }
 
+    /** Verbruik voor de grafiek: per uur van vandaag of gisteren, of per dag van de laatste 7 dagen. */
+    private fun grafiek(kind: String, period: String) {
+        val token = link.token
+        if (token == null) {
+            toast("Koppel eerst Home Assistant")
+            return
+        }
+        charts.execute {
+            val answer = JSONObject().put("soort", kind).put("periode", period)
+            try {
+                val zone = ZoneId.systemDefault()
+                val today = LocalDate.now()
+                val days = when (period) {
+                    "week" -> (6L downTo 0L).map { today.minusDays(it) }
+                    "gisteren" -> listOf(today.minusDays(1))
+                    else -> listOf(today)
+                }
+                val labels = JSONArray()
+                val main = JSONArray()
+                val back = JSONArray()
+                for (day in days) {
+                    val start = day.atStartOfDay(zone)
+                    val end = day.plusDays(1).atStartOfDay(zone)
+                    val borders = if (period == "week") {
+                        longArrayOf(start.toInstant().toEpochMilli(), end.toInstant().toEpochMilli())
+                    } else {
+                        val hours = java.time.Duration.between(start, end).toHours().toInt()
+                        LongArray(hours + 1) { start.plusHours(it.toLong()).toInstant().toEpochMilli() }
+                    }
+                    val points = history(token, if (kind == "gas") GAS else POWER, start, end)
+                    val values = if (kind == "gas") {
+                        Verbruik.gas(points, borders) to null
+                    } else {
+                        Verbruik.stroom(points, borders, minOf(borders.last(), System.currentTimeMillis()))
+                    }
+                    for (i in values.first.indices) {
+                        labels.put(
+                            if (period == "week") day.format(DateTimeFormatter.ofPattern("EE d", Locale("nl", "NL")))
+                            else start.plusHours(i.toLong()).hour.toString()
+                        )
+                        main.put(Math.round(values.first[i] * 1000) / 1000.0)
+                        values.second?.let { back.put(Math.round(it[i] * 1000) / 1000.0) }
+                    }
+                }
+                answer.put("labels", labels).put("waarden", main).put("terug", back)
+            } catch (e: Exception) {
+                answer.put("fout", "Ophalen lukte niet. Ben je thuis of staat de VPN aan?")
+            }
+            handler.post { view.evaluateJavascript("window.grafiek && grafiek($answer)", null) }
+        }
+    }
+
+    private fun history(token: String, entity: String, start: ZonedDateTime, end: ZonedDateTime): List<Verbruik.Punt> {
+        fun stamp(time: ZonedDateTime) =
+            URLEncoder.encode(time.toOffsetDateTime().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME), "UTF-8")
+        val all = JSONArray(
+            Web.text(
+                "${link.address}/api/history/period/${stamp(start)}?end_time=${stamp(end)}" +
+                    "&filter_entity_id=$entity&minimal_response&no_attributes",
+                token
+            )
+        )
+        if (all.length() == 0) return emptyList()
+        val list = all.getJSONArray(0)
+        return (0 until list.length()).map {
+            val item = list.getJSONObject(it)
+            Verbruik.Punt(
+                OffsetDateTime.parse(item.getString("last_changed")).toInstant().toEpochMilli(),
+                item.optString("state").toDoubleOrNull()
+            )
+        }
+    }
+
+    /** Weerbericht voor de komende dagen. */
+    private fun forecast() {
+        val token = link.token
+        if (token == null) {
+            toast("Koppel eerst Home Assistant")
+            return
+        }
+        val entity = weatherId
+        charts.execute {
+            val answer = JSONObject()
+            try {
+                val reply = JSONObject(
+                    Web.text(
+                        "${link.address}/api/services/weather/get_forecasts?return_response",
+                        token,
+                        JSONObject().put("entity_id", entity).put("type", "daily").toString()
+                    )
+                )
+                answer.put("dagen", reply.getJSONObject("service_response").getJSONObject(entity).getJSONArray("forecast"))
+            } catch (e: Web.WebError) {
+                answer.put("fout", "Home Assistant geeft geen weerbericht (fout ${e.code})")
+            } catch (e: Exception) {
+                answer.put("fout", "Ophalen lukte niet. Ben je thuis of staat de VPN aan?")
+            }
+            handler.post { view.evaluateJavascript("window.weerbericht && weerbericht($answer)", null) }
+        }
+    }
+
     /** Wat de tekening aan de app mag vragen. Het token gaat nooit naar de tekening. */
     inner class Bridge {
         @JavascriptInterface
@@ -416,6 +524,12 @@ class House(private val activity: Activity, private val view: WebView) {
 
         @JavascriptInterface
         fun afval() = handler.post { afvalLijst() }.let { }
+
+        @JavascriptInterface
+        fun grafiek(kind: String, period: String) = handler.post { this@House.grafiek(kind, period) }.let { }
+
+        @JavascriptInterface
+        fun weer() = handler.post { forecast() }.let { }
 
         @JavascriptInterface
         fun info(text: String) = handler.post { toast(text) }.let { }

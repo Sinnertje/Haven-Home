@@ -194,19 +194,26 @@ class MainActivity : Activity() {
             navigation(),
             LinearLayout.LayoutParams(MATCH, dp(76)).apply { setMargins(dp(12), 0, dp(12), dp(16)) }
         )
-        root.vrijVanCamera()
+        // Bij het huis loopt de lucht door tot de bovenrand.
+        if (tab.id != TabStore.HOUSE) root.vrijVanCamera()
         setContentView(root)
     }
 
     private fun houseMenu(anchor: View) {
         // De keuze voor de kerstspullen staat bij de tekening zelf.
-        house.evaluateJavascript("kerst") { value ->
-            val shown = value != "false"
+        house.evaluateJavascript("kerst+','+seizoenen") { value ->
+            val shown = !value.startsWith("\"false")
+            val seasons = !value.endsWith(",false\"")
             PopupMenu(this, anchor).apply {
                 menu.add(0, 1, 0, "Kerstspullen tonen").apply {
                     isCheckable = true
                     isChecked = shown
                 }
+                menu.add(0, 5, 0, "Seizoenen tonen").apply {
+                    isCheckable = true
+                    isChecked = seasons
+                }
+                menu.add(0, 6, 1, "Verjaardagen")
                 menu.add(0, 2, 1, "Home Assistant")
                 menu.add(0, 4, 2, "Afvalkalender")
                 menu.add(0, 3, 3, "Zoek naar update")
@@ -216,6 +223,8 @@ class MainActivity : Activity() {
                         2 -> link.settings()
                         3 -> Updater.check(this@MainActivity)
                         4 -> link.afvalSettings()
+                        5 -> house.evaluateJavascript("zetSeizoenen(${!seasons})", null)
+                        6 -> link.verjaardagen.show()
                     }
                     true
                 }
