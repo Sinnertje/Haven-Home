@@ -195,7 +195,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(MATCH, dp(76)).apply { setMargins(dp(12), 0, dp(12), dp(16)) }
         )
         // Bij het huis loopt de lucht door tot de bovenrand.
-        if (tab.id != TabStore.HOUSE) root.vrijVanCamera()
+        root.vrijVanCamera(boven = tab.id != TabStore.HOUSE)
         setContentView(root)
     }
 

@@ -15,6 +15,8 @@ fun Activity.verbergBovenbalk() {
         }
     }
     if (Build.VERSION.SDK_INT >= 30) {
+        // Zelf tekenen tot de randen, anders houdt Android de plek van de balk leeg.
+        window.setDecorFitsSystemWindows(false)
         window.insetsController?.let {
             it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             it.hide(WindowInsets.Type.statusBars())
@@ -26,20 +28,34 @@ fun Activity.verbergBovenbalk() {
     }
 }
 
-/** Ruimte vrijhouden rond het cameragaatje. */
-fun View.vrijVanCamera() {
+/**
+ * Ruimte vrijhouden voor de veegbalk onderin, de zijkanten en (als boven waar is) het cameragaatje.
+ */
+fun View.vrijVanCamera(boven: Boolean = true) {
     val left = paddingLeft
     val top = paddingTop
     val right = paddingRight
     val bottom = paddingBottom
     setOnApplyWindowInsetsListener { view, insets ->
-        val cutout = if (Build.VERSION.SDK_INT >= 28) insets.displayCutout else null
-        if (Build.VERSION.SDK_INT >= 28) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val camera = insets.getInsets(WindowInsets.Type.displayCutout())
+            val bars = insets.getInsets(WindowInsets.Type.navigationBars())
             view.setPadding(
-                left + (cutout?.safeInsetLeft ?: 0), top + (cutout?.safeInsetTop ?: 0),
-                right + (cutout?.safeInsetRight ?: 0), bottom
+                left + maxOf(camera.left, bars.left), top + if (boven) camera.top else 0,
+                right + maxOf(camera.right, bars.right), bottom + maxOf(camera.bottom, bars.bottom)
+            )
+        } else if (Build.VERSION.SDK_INT >= 28) {
+            val camera = insets.displayCutout
+            view.setPadding(
+                left + (camera?.safeInsetLeft ?: 0), top + if (boven) camera?.safeInsetTop ?: 0 else 0,
+                right + (camera?.safeInsetRight ?: 0), bottom
             )
         }
         insets
     }
+    // Ook na het opnieuw opbouwen van het scherm de randen opnieuw doorgeven.
+    addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) = v.requestApplyInsets()
+        override fun onViewDetachedFromWindow(v: View) = Unit
+    })
 }
